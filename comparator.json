@@ -1,0 +1,16 @@
+{
+  "challenge_file": "Challenge.lean",
+  "solution_file": "Solution.lean",
+  "pairs": [
+    { "challenge": "Net.parity3_min_width", "solution": "Net.parity3_min_width'" },
+    { "challenge": "Net.parity4_min_width", "solution": "Net.parity4_min_width'" },
+    { "challenge": "Net.parity5_width_bounds", "solution": "Net.parity5_width_bounds'" },
+    { "challenge": "Net.majority_min_width", "solution": "Net.majority_min_width'" },
+    { "challenge": "Net.gt2_4_min_width", "solution": "Net.gt2_4_min_width'" },
+    { "challenge": "Net.sumhigh_4_min_width", "solution": "Net.sumhigh_4_min_width'" },
+    { "challenge": "Net.gt2_6_min_width", "solution": "Net.gt2_6_min_width'" },
+    { "challenge": "Net.sumhigh_6_min_width", "solution": "Net.sumhigh_6_min_width'" }
+  ],
+  "check": "statement-equality",
+  "notes": "Each 'solution' theorem is checked to have exactly the type stated for the matching 'challenge' theorem (same universe of discourse, same network width bounds), discharged without `sorry` and depending only on [propext, Classical.choice, Quot.sound]. The underlying proofs live in Net.Main (parity), Net.Majority (majority), and Net.Compare (comparator/adder), which Solution.lean imports and restates."
+}
