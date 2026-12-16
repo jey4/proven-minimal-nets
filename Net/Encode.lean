@@ -7,7 +7,6 @@ proof (`Sound.lean`). The encoding algorithm was validated against 1000 random n
 Python before this port (see the accompanying README).
 -/
 public import Net.Rup
-public import Net.Rup
 
 
 @[expose] public section
