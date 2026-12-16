@@ -4,8 +4,6 @@ public import Challenge
 
 @[expose] public section
 
-@[expose] public section
-
 namespace Net
 
 /-- The real weighted sum lies in `[-k, k]` (each term is in `{-1,0,1}`). -/
