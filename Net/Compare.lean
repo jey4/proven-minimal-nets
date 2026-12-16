@@ -18,7 +18,7 @@ independently in Lean.
 public import Net.Core
 public import Net.CertsLoader
 public import Net.Encode
-public import Net.Main
+public import Net.Sound
 public import Net.Certs.Tgt2_4_1
 public import Net.Certs.Tsumhigh_4_1
 public import Net.Certs.Tgt2_6_1
@@ -34,15 +34,52 @@ public import Net.Certs.Tsumhigh_6_2
 
 namespace Net
 
+/-- Local padding avoids importing the unrelated parity-certificate assembly. -/
+def padNetCompare {n w w' : Nat} (net : Network n w') (_h : w' ≤ w) : Network n w where
+  hidden := fun j => if j < w' then net.hidden j else
+    ⟨fun _ => 0, fun _ _ => Or.inr (Or.inl rfl), 0⟩
+  output :=
+    { w := fun j => if j < w' then net.output.w j else 0
+      hw := by
+        intro i _
+        by_cases hi : i < w'
+        · simpa [hi] using net.output.hw i hi
+        · simp [hi]
+      theta := net.output.theta }
+
+theorem padNetCompare_eval {n w w' : Nat} (net : Network n w') (h : w' ≤ w)
+    (x : Nat → Bool) : (padNetCompare net h).eval x = net.eval x := by
+  show Neuron.eval _ _ = Neuron.eval _ _
+  unfold Neuron.eval padNetCompare
+  congr 1
+  rw [← Finset.sum_subset
+    (Finset.range_subset.mpr (fun x hx => Finset.mem_range.mpr (lt_of_lt_of_le hx h)))
+    (fun i _ hni => by
+      simp only [Finset.mem_range, not_lt] at hni
+      simp [Nat.not_lt.mpr hni])]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i hi
+  simp only [Finset.mem_range] at hi
+  simp [hi]
+
+theorem padNetCompare_computes {n w w' : Nat} (net : Network n w') (h : w' ≤ w)
+    (f : Nat → Bool) (hc : net.Computes f) :
+    (padNetCompare net h).Computes f := by
+  intro x hx
+  rw [padNetCompare_eval]
+  exact hc x hx
+
 /-- Generalization of `no_net_le_width` to any task function (not just `parity`), using the
+generic `UnsatFor` certificate fact and the generic soundness theorem. -/ to any task function (not just `parity`), using the
 generic `UnsatFor` certificate fact and the already-generic `encode_sat`/`padNet_computes`. -/
 theorem no_net_le_width_for {n w : Nat} (f : Nat → Nat → Bool) (h : UnsatFor f (n, w))
     (hn : n ≤ 8) (hw : w ≤ 8) :
     ∀ w' ≤ w, ∀ net : Network n w', ¬ net.Computes (f n) := by
   intro w' hw' net hc
-  have hc2 : (padNet net hw').Computes (f n) := padNet_computes net hw' (f n) hc
-  have hsat := encode_sat (padNet net hw') hn hw (f n) hc2
-  exact h (τOf (padNet net hw')) hsat
+  have hc2 : (padNetCompare net hw').Computes (f n) := padNetCompare_computes net hw' (f n) hc
+  have hsat := encode_sat (padNetCompare net hw') hn hw (f n) hc2
+  exact h (τOf (padNetCompare net hw')) hsat
 
 /-! ### `a > b` on 2-bit operands (`n = 4`): minimal width is 2
 
