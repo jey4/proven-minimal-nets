@@ -4,14 +4,14 @@ version: "v0.4"
 project:
   name: "Proven minimal threshold networks and the optimality gap of training"
   description: >-
-    Machine-checked lower and upper bounds on the hidden-layer width of
-    one-hidden-layer Boolean threshold networks with weights in {-1,0,1}
-    and integer thresholds. Exact minima are proved for 3- and 4-bit parity,
-    majority for every positive input size, and comparison and addition-carry
-    tasks on 2- and 3-bit operands. For 5-bit parity, the formalization proves
-    a width-5 construction and excludes widths at most 3; it does not claim
-    the unresolved width-4 exclusion. The repository also compares these
-    formal minima with straight-through-estimator training experiments.
+    Machine-checked width bounds for one-hidden-layer Boolean threshold
+    networks with weights in {-1,0,1} and integer thresholds, together with
+    empirical comparisons against straight-through-estimator training.
+    Exact minima are proved for 3- and 4-bit parity, majority for every
+    positive input size, and comparison and addition-carry tasks on 2- and
+    3-bit operands. For 5-bit parity, the formalization proves a width-5
+    construction and excludes widths at most 3; it does not claim the
+    unresolved width-4 exclusion.
   authors:
     - "Ivan Chupryna"
   license: "Apache-2.0"
@@ -19,36 +19,17 @@ project:
     - "Ivan Chupryna"
 
 classification:
-  arxiv: ["cs.LO", "math.LO"]
-  msc2020: ["03B35", "68Q17"]
+  arxiv: ["cs.LG", "cs.LO"]
+  msc2020: ["68T05", "68Q17"]
 
 sources:
   - title: "Proven minimal threshold networks and the optimality gap of training"
     type: original-proof
     relationship: other
     note: >-
-      Original machine-checked formalization and experimental comparison
-      presented in this repository. The exact scope and open cases are stated
-      in the Challenge declarations and README.
-  - title: "Minimal Feedforward Parity Networks Using Threshold Gates"
-    authors: ["Fung", "Li"]
-    type: article
-    id: "doi:10.1162/089976601300014556"
-    location: "https://doi.org/10.1162/089976601300014556"
-    relationship: background
-    note: "Prior work on minimal threshold-network width for parity."
-  - title: "How to solve the N-bit parity problem with two hidden units"
-    authors: ["Stork", "Allen"]
-    type: article
-    relationship: background
-    note: "Prior constructions in a different network architecture."
-  - title: "N-bit parity neural networks with minimum number of threshold neurons"
-    authors: ["Arslanov", "Amirgalieva", "Kenshimov"]
-    type: article
-    id: "doi:10.1515/eng-2016-0037"
-    location: "https://doi.org/10.1515/eng-2016-0037"
-    relationship: background
-    note: "Related threshold-network minimality results."
+      Original formalization and experimental study presented in this
+      repository. The exact theorem scope and unresolved cases are stated
+      explicitly in Challenge.lean and README.md.
 
 status:
   scope: >-
@@ -68,7 +49,10 @@ automation:
     - method: "agent"
       models: ["Claude"]
       framework: "interactive agentic development"
-      tool_setup: "SAT search with CaDiCaL; generated LRAT/RUP certificates; Lean 4 kernel checking; PyTorch training with a straight-through estimator."
+      tool_setup: >-
+        SAT search with CaDiCaL; generated RUP/LRAT-style certificates;
+        Lean 4 kernel checking; PyTorch training with a straight-through
+        estimator.
       cost:
         wall_time: "Not tracked"
         spend_usd: "Subscription-based; not separately tracked"
@@ -77,7 +61,7 @@ automation:
     - method: "manual"
       models: []
       framework: "Lean 4 and Python"
-      tool_setup: "Author selected the problem, architecture, proof goals, reviewed the formalization, and directed the experiments."
+      tool_setup: "The author selected the problem, architecture, proof goals, reviewed the formalization, and directed the experiments."
       cost:
         wall_time: "Not tracked"
         spend_usd: "Not tracked"
@@ -87,16 +71,16 @@ automation:
   notes: >-
     The author chose the research question, network architecture, proof
     strategy, and experimental comparisons, and directed and reviewed the
-    agent-assisted implementation. The solver is used to discover models
-    and certificates; the formal lower-bound certificates are replayed
-    and checked by Lean's kernel.
+    agent-assisted implementation. The solver discovers models and
+    certificates; the formal lower-bound certificates are replayed and
+    checked by Lean's kernel.
 
 fidelity:
   divergences: >-
     The 5-bit parity statement is intentionally weaker than the SAT search's
-    width-5 candidate minimum: the width-4 UNSAT certificate is included
-    but has not been kernel-checked due to resource limits. Experimental
-    training results are empirical, not formally verified.
+    width-5 candidate minimum: the width-4 UNSAT certificate has not been
+    kernel-checked due to resource limits. Experimental training results
+    are empirical, not formally verified.
 
 review:
   status: "self-assessed"
@@ -128,26 +112,26 @@ alignment:
       module: "Challenge"
       status: "proved"
       note: "Exact width 1 for every positive input size."
-    - source: "Exact minimum width for comparison and addition carry"
+    - source: "Exact minimum width for comparison"
       lean: "Net.gt2_4_min_width"
       module: "Challenge"
       status: "proved"
-      note: "Exact minima for 2-bit operands."
-    - source: "Exact minimum width for comparison and addition carry"
+      note: "Exact minimum width 2 for 2-bit operands."
+    - source: "Exact minimum width for addition carry"
       lean: "Net.sumhigh_4_min_width"
       module: "Challenge"
       status: "proved"
-      note: "Exact minima for 2-bit operands."
-    - source: "Exact minimum width for comparison and addition carry"
+      note: "Exact minimum width 2 for 2-bit operands."
+    - source: "Exact minimum width for comparison"
       lean: "Net.gt2_6_min_width"
       module: "Challenge"
       status: "proved"
-      note: "Exact minima for 3-bit operands."
-    - source: "Exact minimum width for comparison and addition carry"
+      note: "Exact minimum width 3 for 3-bit operands."
+    - source: "Exact minimum width for addition carry"
       lean: "Net.sumhigh_6_min_width"
       module: "Challenge"
       status: "proved"
-      note: "Exact minima for 3-bit operands."
+      note: "Exact minimum width 3 for 3-bit operands."
 
 acknowledgements: >-
   Lean 4, Mathlib, CaDiCaL, and PyTorch. The README credits Claude for the
