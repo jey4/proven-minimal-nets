@@ -43,7 +43,7 @@ for ((k=K_MIN; k<=K_MAX; k++)); do
     log="$OUT_DIR/${name}.log"
     start=$SECONDS
     set +e
-    timeout --signal=TERM --kill-after=30 "${TIME_LIMIT}s" "$CADICAL" -q -n "$cnf" > "$log" 2>&1
+    timeout --signal=TERM --kill-after=30 "${TIME_LIMIT}s" "$CADICAL" -q -w "/tmp/${name}.sol" "$cnf" > "$log" 2>&1
     rc=$?
     set -e
     elapsed=$((SECONDS-start))
@@ -63,7 +63,6 @@ for ((k=K_MIN; k<=K_MAX; k++)); do
     if [[ "$status" == "SAT" ]]; then
       # CaDiCaL's SAT assignment is retained in the log; decode and exhaustively
       # validate it against the exact Lean network semantics before accepting it.
-      cp "$log" "/tmp/${name}.sol"
       witness="$OUT_DIR/${name}.json"
       python3 train/decode_net.py "$name" "$n" "$w" --json > "$witness"
       python3 train/validate_witness.py "$witness" --task gt2
