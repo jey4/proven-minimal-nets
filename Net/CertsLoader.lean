@@ -33,13 +33,13 @@ theorem forall_mem_cons_of {α} {P : α → Prop} {a : α} {l : List α} (h : P 
 def cases : List (Nat × Nat) :=
   [(3, 1), (3, 2), (4, 1), (4, 2), (4, 3), (5, 1), (5, 2), (5, 3)]
 
+meta section
+
 private structure Row where
   key : Nat
   cls : List Nat
   hints : List Nat
   deriving Inhabited
-
-meta section
 
 /-- Largest number of database nodes checked by a single theorem. -/
 private def chunk : Nat := 100
