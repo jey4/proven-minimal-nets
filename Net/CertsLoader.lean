@@ -7,7 +7,7 @@ this project's `encode n w f` (parity instances only: `f := parity n`).
 
 The meta code below is untrusted: it only builds literal data and states the facts to check.
 -/
-public import Lean
+public meta import Lean
 public import Net.Encode
 
 
@@ -61,7 +61,7 @@ private partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
     mkApp5 (mkConst ``Rup.Db.node) (mkNatLit r.key) (natList r.cls) (natList r.hints)
       (dbExpr rows lo m) (dbExpr rows (m + 1) hi)
 
-private partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
+private meta partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
   if lo ≥ hi then mkConst ``Rup.Tab.nil else
     let m := (lo + hi) / 2
     mkApp4 (mkConst ``Rup.Tab.node) (mkNatLit rows[m]!.1) (mkNatLit rows[m]!.2)
@@ -237,7 +237,7 @@ elab "assemble_unsat_all" : command => do
     let motive := mkConst ``Unsat
     let mut list ← mkListLit ty []
     let mut pf ← mkAppM ``List.forall_mem_nil #[motive]
-    for (n, w) in cases.reverse do
+    for (n, w) in [(5, 3), (5, 2), (5, 1), (4, 3), (4, 2), (4, 1), (3, 2), (3, 1)] do
       let h := mkConst (`Net ++ Name.mkSimple s!"c{n}_{w}" ++ `unsat)
       pf ← mkAppM ``forall_mem_cons_of #[h, pf]
       list ← mkAppM ``List.cons #[toExpr (n, w), list]
