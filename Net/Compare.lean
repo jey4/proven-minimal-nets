@@ -1,3 +1,4 @@
+module
 /-
 Width-minimality for two "new math" tasks beyond parity, each on 2-bit and 3-bit operands
 (`n = 4, 6` total input bits): `gt2 k` ("`a > b`" for two `k`-bit numbers `a, b`, packed into
@@ -12,16 +13,19 @@ found for `w = w_min`, decoded back into concrete ternary weights and integer th
 (`train/decode_net.py`) and checked in Python against all `2^n` inputs before being transcribed
 here, then re-checked independently by Lean's own `decide`.
 -/
-import Net.Core
-import Net.CertsLoader
-import Net.Encode
-import Net.Main
-import Net.Certs.Tgt2_4_1
-import Net.Certs.Tsumhigh_4_1
-import Net.Certs.Tgt2_6_1
-import Net.Certs.Tgt2_6_2
-import Net.Certs.Tsumhigh_6_1
-import Net.Certs.Tsumhigh_6_2
+public import Net.Core
+public import Net.CertsLoader
+public import Net.Encode
+public import Net.Main
+public import Net.Certs.Tgt2_4_1
+public import Net.Certs.Tsumhigh_4_1
+public import Net.Certs.Tgt2_6_1
+public import Net.Certs.Tgt2_6_2
+public import Net.Certs.Tsumhigh_6_1
+public import Net.Certs.Tsumhigh_6_2
+
+
+@[expose] public section
 
 namespace Net
 

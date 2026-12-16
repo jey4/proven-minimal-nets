@@ -1,3 +1,4 @@
+module
 /-
 Loads the certificates from `certs/` and lets the **kernel** check each of them.
 No `native_decide`: every check is `Eq.refl true`, verified by kernel reduction.
@@ -6,8 +7,11 @@ this project's `encode n w f` (parity instances only: `f := parity n`).
 
 The meta code below is untrusted: it only builds literal data and states the facts to check.
 -/
-import Lean
-import Net.Encode
+public import Lean
+public import Net.Encode
+
+
+@[expose] public section
 
 open Lean Elab Command Meta
 
