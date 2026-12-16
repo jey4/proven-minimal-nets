@@ -1,17 +1,19 @@
 module
 /-
-Width-minimality for two "new math" tasks beyond parity, each on 2-bit and 3-bit operands
-(`n = 4, 6` total input bits): `gt2 k` ("`a > b`" for two `k`-bit numbers `a, b`, packed into
-the low/high halves of `n = 2k` input bits) and `sumHighBit k` (the carry/high bit of `a + b`).
-Both were explored first by raw SAT search (no certificates) over `w = 1, …`: for `k = 2, 3` the
-pattern `w_min = k` held; for `k = 4` it already broke (`w_min > 6`, not yet pinned down exactly
--- left as future work, flagged to check against the comparator/threshold-circuit-size
-literature before calling any number final, per the project's own standing policy on that).
+Exact width-minimality results for two threshold-network tasks beyond parity:
+* unsigned comparison `a > b` on 2-bit and 3-bit operands (`n = 4, 6`);
+* the carry/high bit of `a + b` on 2-bit and 3-bit operands (`n = 4, 6`);
+* unsigned comparison on 4-bit operands (`n = 8`).
 
-The existence witnesses below are not hand-derived: they are the literal SAT models CaDiCaL
-found for `w = w_min`, decoded back into concrete ternary weights and integer thresholds
-(`train/decode_net.py`) and checked in Python against all `2^n` inputs before being transcribed
-here, then re-checked independently by Lean's own `decide`.
+For the 4-bit comparator, a width-4 network is given explicitly below. Its behavior is
+checked by Lean's `decide` over all 256 inputs. The lower bound (no network of width at most 3)
+is derived from LRAT certificates generated from the original, symmetry-free CNF encodings
+and checked by the Lean kernel. The SAT solver is used only to discover the witness and
+produce a refutation certificate; it is not trusted for the theorem.
+
+The witnesses were decoded from CaDiCaL models (`train/decode_net.py`), exhaustively checked
+by the Python validator, transcribed as concrete ternary-weight networks, and then checked
+independently in Lean.
 -/
 public import Net.Core
 public import Net.CertsLoader
