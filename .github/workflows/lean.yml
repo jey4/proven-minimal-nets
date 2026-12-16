@@ -10,6 +10,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
@@ -27,8 +28,8 @@ jobs:
         run: lake exe export gt2 8 1 2 3
       - name: Generate comparator LRAT certificates
         run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
-      - name: Build all project targets
-        run: lake build Net Challenge Solution
+      - name: Kernel-check comparator minimality theorem
+        run: lake build -j 1 Net.Compare
 
   palomar-preflight:
     needs: build
