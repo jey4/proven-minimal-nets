@@ -8,6 +8,7 @@ this project's `encode n w f` (parity instances only: `f := parity n`).
 The meta code below is untrusted: it only builds literal data and states the facts to check.
 -/
 public meta import Lean
+public import Net.Core
 public import Net.Encode
 
 
