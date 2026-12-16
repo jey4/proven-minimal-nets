@@ -61,7 +61,13 @@ for ((k=K_MIN; k<=K_MAX; k++)); do
     # Width is monotone under padding, so the first SAT width is the candidate minimum.
     # Still independently decode and exhaustively validate its witness before claiming it.
     if [[ "$status" == "SAT" ]]; then
-      echo "Candidate width found. Preserve the log and validate the decoded network independently."
+      # CaDiCaL's SAT assignment is retained in the log; decode and exhaustively
+      # validate it against the exact Lean network semantics before accepting it.
+      cp "$log" "/tmp/${name}.sol"
+      witness="$OUT_DIR/${name}.json"
+      python3 train/decode_net.py "$name" "$n" "$w" --json > "$witness"
+      python3 train/validate_witness.py "$witness" --task gt2
+      echo "Validated candidate witness saved to $witness"
       break
     fi
     if [[ "$status" == "TIMEOUT" || "$status" == "UNKNOWN" ]]; then
