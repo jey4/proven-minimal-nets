@@ -70,9 +70,8 @@ theorem padNetCompare_computes {n w w' : Nat} (net : Network n w') (h : w' ≤ w
   rw [padNetCompare_eval]
   exact hc x hx
 
-/-- Generalization of `no_net_le_width` to any task function (not just `parity`), using the
-generic `UnsatFor` certificate fact and the generic soundness theorem. -/ to any task function (not just `parity`), using the
-generic `UnsatFor` certificate fact and the already-generic `encode_sat`/`padNet_computes`. -/
+/-- Generalization of `no_net_le_width` to any task function, using the generic `UnsatFor`
+certificate fact and the soundness theorem. -/
 theorem no_net_le_width_for {n w : Nat} (f : Nat → Nat → Bool) (h : UnsatFor f (n, w))
     (hn : n ≤ 8) (hw : w ≤ 8) :
     ∀ w' ≤ w, ∀ net : Network n w', ¬ net.Computes (f n) := by
