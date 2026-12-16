@@ -1,0 +1,45 @@
+name: Comparison width experiments
+
+on:
+  push:
+    branches: ["research/comparison-expansion"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comparison-sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Install CaDiCaL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cadical
+          cadical --version
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+      - name: Build exporter
+        run: lake build export
+      - name: Run comparison width sweep
+        env:
+          K_MIN: "1"
+          K_MAX: "4"
+          MAX_WIDTH: "8"
+          TIME_LIMIT: "600"
+        run: bash experiments/run_comparison_sweep.sh
+      - name: Upload experiment results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparison-width-experiment-results
+          path: |
+            experiments/results/
+            cnf/
+          if-no-files-found: warn
+          retention-days: 30
