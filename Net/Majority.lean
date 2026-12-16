@@ -86,7 +86,7 @@ theorem no_net_width0_majority (n : Nat) (hn : 1 ≤ n) :
 
 /-- The minimal width for `majority n` (`n ≥ 1`) is exactly 1: some width-1 network computes it,
 and no width-0 network does. -/
-theorem majority_min_width (n : Nat) (hn : 1 ≤ n) :
+theorem majority_min_width_proof (n : Nat) (hn : 1 ≤ n) :
     (∃ net : Network n 1, net.Computes (majority n)) ∧
       ∀ net : Network n 0, ¬ net.Computes (majority n) :=
   ⟨⟨majorityNet n, majorityNet_computes n⟩, no_net_width0_majority n hn⟩
