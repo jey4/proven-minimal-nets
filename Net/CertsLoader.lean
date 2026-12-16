@@ -42,28 +42,28 @@ private structure Row where
   deriving Inhabited
 
 /-- Largest number of database nodes checked by a single theorem. -/
-private def chunk : Nat := 100
+private meta def chunk : Nat := 100
 
-private def natList (l : List Nat) : Expr := toExpr l
+private meta def natList (l : List Nat) : Expr := toExpr l
 
-private def define (name : Name) (type value : Expr) : TermElabM Unit :=
+private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
   addDecl <| .defnDecl
     { name, levelParams := [], type, value, hints := .regular 1, safety := .safe }
 
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
-private def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
+private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
   addDecl <| .thmDecl
     { name, levelParams := [], type := ← mkEq lhs rhs, value := ← mkEqRefl rhs }
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
-private partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
+private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
   if lo ≥ hi then mkConst ``Rup.Db.nil else
     let m := (lo + hi) / 2
     let r := rows[m]!
     mkApp5 (mkConst ``Rup.Db.node) (mkNatLit r.key) (natList r.cls) (natList r.hints)
       (dbExpr rows lo m) (dbExpr rows (m + 1) hi)
 
-private partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
+private meta partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
   if lo ≥ hi then mkConst ``Rup.Tab.nil else
     let m := (lo + hi) / 2
     mkApp4 (mkConst ``Rup.Tab.node) (mkNatLit rows[m]!.1) (mkNatLit rows[m]!.2)
@@ -72,7 +72,7 @@ private partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
 /-- Defines the tree over `rows[lo, hi)`, split into small constants, and proves
 `checkTree db subtree = true` for each piece. Returns the constant and the proof. The full
 database is not yet known while the pieces are built, so this is done in two passes. -/
-private partial def pieces (pre : Name) (rows : Array Row) (lo hi : Nat) :
+private meta partial def pieces (pre : Name) (rows : Array Row) (lo hi : Nat) :
     StateT (Array Name) TermElabM Expr := do
   if hi - lo ≤ chunk then
     let name := pre.str s!"piece_{lo}"
@@ -87,7 +87,7 @@ private partial def pieces (pre : Name) (rows : Array Row) (lo hi : Nat) :
     left right
 
 /-- Proof of `checkTree db t = true`, following the shape of `t`. -/
-private partial def glue (pre : Name) (db : Expr) (rows : Array Row) (lo hi : Nat) :
+private meta partial def glue (pre : Name) (db : Expr) (rows : Array Row) (lo hi : Nat) :
     TermElabM Expr := do
   let tru := mkConst ``Bool.true
   if hi - lo ≤ chunk then
@@ -109,7 +109,7 @@ private partial def glue (pre : Name) (db : Expr) (rows : Array Row) (lo hi : Na
 together with the dense -> logical renaming table from the matching `cnf/{n}_{w}.map` file
 (one `dense logical` pair per line, as written by `Net/Export.lean`). `Rup.subseq` applies
 `back tab` to translate before comparing against `encode`'s (logical-id) clauses. -/
-private def load (path mapPath : System.FilePath) : IO (Array Row × Array (Nat × Nat)) := do
+private meta def load (path mapPath : System.FilePath) : IO (Array Row × Array (Nat × Nat)) := do
   let mut rows := #[]
   for line in (← IO.FS.readFile path).splitOn "\n" do
     let nums (s : String) := (s.splitOn " ").filterMap String.toNat?
