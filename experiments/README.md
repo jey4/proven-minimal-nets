@@ -41,3 +41,12 @@ For a claimed minimum width w*:
 6. record solver version, command line, runtime, memory, CNF hash, certificate hash, and witness.
 
 Do not infer exact minima from a solver timeout, a single UNSAT result on a symmetry-broken CNF, or training accuracy.
+
+
+## Four-bit comparator proof target
+
+The branch now includes Lean certificate-loader modules for the original, symmetry-free
+CNFs at `gt2_8_1`, `gt2_8_2`, and `gt2_8_3`, plus a width-4 witness transcribed
+from the SAT model and checked by Lean's `decide`. The CI workflow generates LRAT
+certificates with `gen_certs.py` and builds these modules and `Net.Compare`.
+This target is not considered proved until that build completes successfully.
