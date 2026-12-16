@@ -1,3 +1,4 @@
+module
 /-
 The solution: discharges every `sorry` in `Challenge.lean` by appeal to the real proofs, which
 live in `Net.Main` (parity), `Net.Majority` (majority), and `Net.Compare` (comparator/adder
@@ -8,9 +9,12 @@ tasks). Those files in turn rest on the SAT-certified `Unsat`/`UnsatFor` facts (
 `#print axioms` on each theorem below confirms only the standard
 `[propext, Classical.choice, Quot.sound]`, no `sorry`.
 -/
-import Net.Main
-import Net.Majority
-import Net.Compare
+public import Net.Main
+public import Net.Majority
+public import Net.Compare
+
+
+@[expose] public section
 
 namespace Net
 

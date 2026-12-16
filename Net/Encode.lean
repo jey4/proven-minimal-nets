@@ -1,3 +1,4 @@
+module
 /-
 CNF for: "does a width-`w`, one-hidden-layer, {-1,0,1}-weight threshold network compute
 `f : (Fin n → Bool) → Bool`?"  This is a pure Lean function (`List Rup.Clause`), used both to
@@ -5,7 +6,11 @@ generate the DIMACS file solved by CaDiCaL (`Export.lean`) and as the target of 
 proof (`Sound.lean`). The encoding algorithm was validated against 1000 random networks in
 Python before this port (see the accompanying README).
 -/
-import Net.Rup
+public import Net.Rup
+public import Challenge
+
+
+@[expose] public section
 
 namespace Net
 
@@ -109,25 +114,6 @@ def outputActivation (w x : Nat) (fx : Bool) : List Clause :=
   let wire := fun i c => vid 10 [x, i, c]
   aux ++ activationClauses lits w (fun t => vid 5 [t]) b wire ++
     [[if fx then pos b else nlit b]]
-
-/-- The parity function on `n` bits of `x`. Mathlib-free (unlike the rest of `Net`'s definitions,
-which live in `Core.lean` and need `Finset.sum`), so that `Certs.lean` can state and
-kernel-check `Unsat` facts about `encode n w (parity n)` without pulling in Mathlib at all. -/
-def parity (n x : Nat) : Bool := ((List.range n).countP (fun i => (x >>> i) &&& 1 = 1)) % 2 = 1
-
-/-- The majority function on `n` bits of `x`: `true` iff more than half of the `n` bits are set.
-Mathlib-free, same reason as `parity`. -/
-def majority (n x : Nat) : Bool :=
-  2 * ((List.range n).countP (fun i => (x >>> i) &&& 1 = 1)) > n
-
-/-- `a > b` where `x`'s low `k` bits are `a` and its next `k` bits are `b` (so `n = 2k`).
-Mathlib-free, same reason as `parity`. -/
-def gt2 (k x : Nat) : Bool := (x % 2 ^ k) > ((x / 2 ^ k) % 2 ^ k)
-
-/-- The high bit of `a + b` where `x`'s low `k` bits are `a` and its next `k` bits are `b`
-(so `n = 2k`): the carry out of a `k`-bit adder. Mathlib-free, same reason as `parity`. -/
-def sumHighBit (k x : Nat) : Bool :=
-  (((x % 2 ^ k) + (x / 2 ^ k) % 2 ^ k) >>> k) &&& 1 = 1
 
 /-- The whole formula: a width-`w`, `n`-input network computes `f` on every input. -/
 def encode (n w : Nat) (f : Nat → Bool) : List Clause :=

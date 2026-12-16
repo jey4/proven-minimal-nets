@@ -1,33 +1,12 @@
-import Mathlib
+module
+public import Challenge
+
+
+@[expose] public section
+
+@[expose] public section
 
 namespace Net
-
-/-- A ternary-weight ({-1,0,1}) threshold neuron with `k` (relevant) inputs. `w`/`theta` are
-total `Nat`-indexed functions; only indices `< k` matter. -/
-structure Neuron (k : Nat) where
-  w : Nat → Int
-  hw : ∀ i < k, w i = -1 ∨ w i = 0 ∨ w i = 1
-  theta : Int
-
-/-- The neuron's output on binary input `z` (only `z 0, …, z (k-1)` matter). -/
-def Neuron.eval {k} (nr : Neuron k) (z : Nat → Bool) : Bool :=
-  decide (nr.theta ≤ ∑ i ∈ Finset.range k, nr.w i * (if z i then (1 : Int) else 0))
-
-/-- A one-hidden-layer network: `n` inputs, `w` hidden neurons, one output neuron. `hidden` is
-a total `Nat → Neuron n`; only indices `< w` matter. -/
-structure Network (n w : Nat) where
-  hidden : Nat → Neuron n
-  output : Neuron w
-
-def Network.eval {n w} (net : Network n w) (x : Nat → Bool) : Bool :=
-  net.output.eval (fun j => (net.hidden j).eval x)
-
-/-- `net` computes `f` exactly, where `x < 2^n` ranges over all `n`-bit inputs and
-`fromBits x i := bit i of x`. -/
-def fromBits (x : Nat) : Nat → Bool := fun i => (x >>> i) &&& 1 = 1
-
-def Network.Computes {n w} (net : Network n w) (f : Nat → Bool) : Prop :=
-  ∀ x < 2 ^ n, net.eval (fromBits x) = f x
 
 /-- The real weighted sum lies in `[-k, k]` (each term is in `{-1,0,1}`). -/
 theorem Neuron.sum_bound {k} (nr : Neuron k) (z : Nat → Bool) :
