@@ -21,6 +21,9 @@ public import Net.Certs.Tgt2_4_1
 public import Net.Certs.Tsumhigh_4_1
 public import Net.Certs.Tgt2_6_1
 public import Net.Certs.Tgt2_6_2
+public import Net.Certs.Tgt2_8_1
+public import Net.Certs.Tgt2_8_2
+public import Net.Certs.Tgt2_8_3
 public import Net.Certs.Tsumhigh_6_1
 public import Net.Certs.Tsumhigh_6_2
 
@@ -147,5 +150,41 @@ theorem sumhigh_6_min_width_proof :
     (∃ net : Network 6 3, net.Computes (fun x => sumHighBit 3 x)) ∧
       ∀ w' ≤ 2, ∀ net : Network 6 w', ¬ net.Computes (fun x => sumHighBit 3 x) :=
   ⟨⟨sumhighNet6_3, sumhighNet6_3_computes⟩, no_net_le2_sumhigh_6⟩
+
+/-! ### `a > b` on 4-bit operands (`n = 8`): candidate minimal width is 4
+
+The SAT witness is checked exhaustively in the experiment workflow; the lower bound is
+kernel-certified from LRAT certificates for widths 1, 2, and 3. -/
+
+def gt2Net8_4 : Network 8 4 where
+  hidden := fun j =>
+    if j = 0 then
+      ⟨fun i => if i = 3 then 1 else if i = 6 then -1 else if i = 7 then -1 else 0,
+        by decide, 0⟩
+    else if j = 1 then
+      ⟨fun i => if i = 2 then -1 else if i = 3 then -1 else if i = 7 then 1 else 0,
+        by decide, 0⟩
+    else if j = 2 then
+      ⟨fun i => if i = 0 ∨ i = 3 ∨ i = 5 ∨ i = 6 then 1
+        else if i = 1 ∨ i = 2 ∨ i = 4 ∨ i = 7 then -1 else 0,
+        by decide, -1⟩
+    else
+      ⟨fun i => if i = 0 ∨ i = 1 ∨ i = 3 ∨ i = 6 then 1
+        else if i = 2 ∨ i = 4 ∨ i = 5 ∨ i = 7 then -1 else 0,
+        by decide, 1⟩
+  output := ⟨fun j => if j = 0 ∨ j = 3 then 1 else -1, by decide, 0⟩
+
+theorem gt2Net8_4_computes : gt2Net8_4.Computes (fun x => gt2 4 x) := by
+  unfold Network.Computes
+  decide
+
+theorem no_net_le3_gt2_8 : ∀ w' ≤ 3, ∀ net : Network 8 w', ¬ net.Computes (fun x => gt2 4 x) :=
+  no_net_le_width_for (fun n x => gt2 (n / 2) x) cgt2_8_3.unsat (by norm_num) (by norm_num)
+
+theorem gt2_8_min_width_proof :
+    (∃ net : Network 8 4, net.Computes (fun x => gt2 4 x)) ∧
+      ∀ w' ≤ 3, ∀ net : Network 8 w', ¬ net.Computes (fun x => gt2 4 x) :=
+  ⟨⟨gt2Net8_4, gt2Net8_4_computes⟩, no_net_le3_gt2_8⟩
+
 
 end Net
