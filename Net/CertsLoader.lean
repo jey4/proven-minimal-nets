@@ -39,6 +39,8 @@ private structure Row where
   hints : List Nat
   deriving Inhabited
 
+meta section
+
 /-- Largest number of database nodes checked by a single theorem. -/
 private def chunk : Nat := 100
 
@@ -61,7 +63,7 @@ private partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
     mkApp5 (mkConst ``Rup.Db.node) (mkNatLit r.key) (natList r.cls) (natList r.hints)
       (dbExpr rows lo m) (dbExpr rows (m + 1) hi)
 
-private meta partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
+private partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
   if lo ≥ hi then mkConst ``Rup.Tab.nil else
     let m := (lo + hi) / 2
     mkApp4 (mkConst ``Rup.Tab.node) (mkNatLit rows[m]!.1) (mkNatLit rows[m]!.2)
@@ -124,6 +126,8 @@ private def load (path mapPath : System.FilePath) : IO (Array Row × Array (Nat 
     | _ => pure ()
   return (rows, tab.qsort (·.1 < ·.1))
 
+end
+
 /-- `load_certificate n w` declares `c{n}_{w}.unsat : Unsat (n, w)` by loading and
 kernel-checking `certs/{n}_{w}.txt`. Each case is elaborated in its *own* file (see
 `Net/Certs/C{n}{w}.lean`) so that the heavy `Expr`/kernel-reduction state for one case is not
@@ -174,7 +178,7 @@ def UnsatFor (f : Nat → Nat → Bool) (p : Nat × Nat) : Prop :=
 
 /-- Looks up a task's boolean function by name, matching `Export.lean`'s `allTasks` (`gt2`,
 `sumhigh` take `n`, the *total* bit width, and use `n / 2`-bit operands internally). -/
-private def taskExpr (task : Name) (n : Expr) : Expr :=
+private meta def taskExpr (task : Name) (n : Expr) : Expr :=
   if task == `majority then mkApp (mkConst ``majority) n
   else if task == `gt2 then mkApp (mkConst ``gt2) (mkApp2 (mkConst ``Nat.div) n (mkNatLit 2))
   else if task == `sumhigh then
