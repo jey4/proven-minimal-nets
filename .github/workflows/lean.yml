@@ -1,0 +1,21 @@
+name: Lean CI
+
+on:
+  push:
+    branches: ["main", "palomar/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+      - name: Build all project targets
+        run: lake build Net Challenge Solution
