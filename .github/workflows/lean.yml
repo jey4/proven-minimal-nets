@@ -15,8 +15,14 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           build: false
+      - name: Install CaDiCaL for proof certificates
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cadical
       - name: Fetch Mathlib cache
         run: lake exe cache get
+      - name: Generate comparator LRAT certificates
+        run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
       - name: Build all project targets
         run: lake build Net Challenge Solution
 
