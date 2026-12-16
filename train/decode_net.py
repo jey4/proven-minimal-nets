@@ -7,7 +7,7 @@ def vid(tag, args):
     args = list(args) + [0] * (4 - len(args))
     v = tag
     for a in args:
-        v = v * 64 + a
+        v = v * 256 + a
     return v + 2
 
 def load_map(path):
@@ -20,7 +20,7 @@ def load_map(path):
     return dense_to_logical
 
 def load_sol(path):
-    # returns dict: logical_var_number -> True/False  (positive dense lit true, negative false)
+    # returns dict: logical_var_number -> True/False (positive dense lit true, negative false)
     assign = {}
     for line in open(path):
         if line.startswith('v'):
@@ -41,7 +41,7 @@ def decode(name, n, w):
     def lit_true(logical_var):
         d = logical_to_dense.get(logical_var)
         if d is None:
-            return None  # variable not in cnf (irrelevant / don't-care)
+            return None
         return sol.get(d, None)
 
     w1 = {}
@@ -51,7 +51,6 @@ def decode(name, n, w):
             pos = lit_true(vid(0, [j, i]))
             neg = lit_true(vid(1, [j, i]))
             w1[(j, i)] = 1 if pos else (-1 if neg else 0)
-        # threshold ladder: find max t with thetaAt(t) true, t in 0..2n+1
         tmax = 0
         for t in range(0, 2 * n + 2):
             v = lit_true(vid(2, [j, t]))
