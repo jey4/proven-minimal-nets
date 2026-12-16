@@ -1,81 +1,138 @@
-title: >
-  Exact minimal hidden-layer width for ternary-weight threshold networks: parity, majority,
-  and small comparator/adder circuits
-short_name: netslean
-authors:
-  - "Ivan Chupryna"
-date: "2026-12-13"
-lean_version: v4.33.1
-mathlib_rev: v4.33.1
-description: >
-  For a one-hidden-layer network with ternary ({-1,0,1}) weights and integer thresholds, exact
-  minimal hidden-layer width is proved, kernel-checked in Lean, for: n-bit parity (n = 3, 4; for n = 5 width <= 3 is ruled out and a width-5 network is proved correct),
-  n-bit majority (every n >= 1, proved for general n), and 2-/3-bit-operand "a > b" and
-  high-bit-of-(a+b) circuits. Lower bounds come from SAT-certified UNSAT certificates (CaDiCaL,
-  with a custom RUP proof replayed and kernel-checked against the problem's CNF encoding);
-  upper bounds are explicit witness networks, proved correct for general n for parity and
-  majority, and transcribed from (and checked against) SAT models for the comparator/adder
-  tasks. A separate PyTorch experiment trains the same ternary-weight network class with a
-  straight-through estimator and measures how close ordinary gradient-based training gets to
-  the proved minimum.
-method: >
-  For a task f and width w, `Net.encode n w f` builds a CNF that is UNSAT iff no width-w
-  ternary-weight, integer-threshold network computes f on all 2^n inputs. CaDiCaL is used to
-  find the minimal w empirically (increasing w until SAT), then to certify UNSAT for every
-  w < w_min; the certificate is replayed and checked by Lean's own kernel against `encode`'s
-  CNF (`Net.Rup`, `Net.CertsLoader`), giving a lower bound with no `sorry` and no appeal to an
-  external, unverified SAT solver's correctness beyond CaDiCaL's role in search. The matching
-  upper bound is an explicit network of width w_min together with a `Network.Computes` proof.
-predecessors:
-  - "Fung, Li (2001): exact synthesis / minimal threshold circuits"
-  - "Stork, Allen: minimal threshold network constructions"
-  - "Arslanov et al. (2016): threshold circuit minimality"
-  - "Elser, Lal (2026): comparator / threshold circuit size"
-  - "exact-synthesis-of-boolean-circuits literature more broadly"
-new_contributions:
-  - "machine-checked (Lean 4 kernel) minimality, not only an empirical/SAT-only result"
-  - "5-bit parity under the {-1,0,1} ternary-weight restriction, not unrestricted integer weights"
-  - "general-n existence proofs for parity and majority (not just n = 3, 4, 5 by `decide`)"
-  - "explicit comparison with SGD + straight-through-estimator training of the same network class"
-  - >
-    a projection/restriction lemma (Net.Restrict) turning each finite "no width-w network
-    computes parity of size k" fact into an unconditional theorem for every n >= k, by
-    restricting a network's inputs; found and fixed a genuine SAT-variable-collision bug in the
-    CNF variable-numbering scheme that silently corrupted the encoding for any task with n >= 7
-known_open_problems:
-  - >
-    w_min(parity, n) = n for every n is conjectured (proved and kernel-checked for n <= 5,
-    empirically SAT-confirmed for n = 6, with a projection lemma, Net.Restrict.no_net_width_everywhere,
-    extending every proved base case to an infinite family of n at no extra SAT cost) but not
-    proved as a single theorem for all n; it connects to the open question of proving any exact
-    (not merely average-case) gate-count lower bound against general depth-2 "threshold of
-    thresholds" circuits, a recognized frontier in circuit complexity (Hajnal-Maass-Pudlak-
-    Szegedy-Turan 1987; Impagliazzo-Paturi-Saks 1993/1997; Kane-Kabanets et al. 2015 on the
-    average-case O(sqrt n)-gate upper bound that makes the exact case the hard part)
-files:
-  challenge: Challenge.lean
-  solution: Solution.lean
-  core_library: Net/
-main_theorems:
-  - Net.parity3_min_width
-  - Net.parity4_min_width
-  - Net.parity5_width_bounds
-  - Net.majority_min_width
-  - Net.gt2_4_min_width
-  - Net.sumhigh_4_min_width
-  - Net.gt2_6_min_width
-  - Net.sumhigh_6_min_width
-  - Net.no_net_width_everywhere
-  - Net.no_net2_parity_everywhere
-  - Net.no_net3_parity_everywhere
-axioms:
-  - propext
-  - Classical.choice
-  - Quot.sound
-sorry_free: true
-credits: >
-  This project was formalized in an interactive agentic session with Claude (Anthropic): the SAT
-  search, the certificate generation/kernel-checking pipeline, and all Lean proofs were written by
-  Claude, directed and reviewed by Ivan Chupryna throughout -- including the decision of what to prove
-  next, the choice to pursue the restriction lemma over the general theorem, and the call to stop
-  chasing the 5_4 certificate and the n = 7 SAT search rather than keep spending compute on them.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Proven minimal threshold networks and the optimality gap of training"
+  description: >-
+    Machine-checked width bounds for one-hidden-layer Boolean threshold
+    networks with weights in {-1,0,1} and integer thresholds, together with
+    empirical comparisons against straight-through-estimator training.
+    Exact minima are proved for 3- and 4-bit parity, majority for every
+    positive input size, and comparison and addition-carry tasks on 2- and
+    3-bit operands. For 5-bit parity, the formalization proves a width-5
+    construction and excludes widths at most 3; it does not claim the
+    unresolved width-4 exclusion.
+  authors:
+    - "Ivan Chupryna"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ivan Chupryna"
+
+classification:
+  arxiv: ["cs.LG", "cs.LO"]
+  msc2020: ["68T05", "68Q17"]
+
+sources:
+  - title: "Proven minimal threshold networks and the optimality gap of training"
+    type: original-proof
+    relationship: other
+    note: >-
+      Original formalization and experimental study presented in this
+      repository. The exact theorem scope and unresolved cases are stated
+      explicitly in Challenge.lean and README.md.
+
+status:
+  scope: >-
+    Exact minimal widths are formalized for parity with 3 and 4 inputs,
+    majority for every n >= 1, and the stated comparator and addition-carry
+    tasks with 4 and 6 input bits. For 5-bit parity, width 5 is witnessed
+    and widths <= 3 are excluded; width 4 remains unresolved in the
+    kernel-checked development. The conjecture that parity requires width n
+    for every n is not proved. Training measurements are empirical and are
+    not Lean theorems.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude"]
+      framework: "interactive agentic development"
+      tool_setup: >-
+        SAT search with CaDiCaL; generated RUP/LRAT-style certificates;
+        Lean 4 kernel checking; PyTorch training with a straight-through
+        estimator.
+      cost:
+        wall_time: "Not tracked"
+        spend_usd: "Subscription-based; not separately tracked"
+        hardware: "Local development environment and model-assisted sessions"
+      prompting_notes: "Iterative specification, proof development, debugging, and review directed by the author."
+    - method: "manual"
+      models: []
+      framework: "Lean 4 and Python"
+      tool_setup: "The author selected the problem, architecture, proof goals, reviewed the formalization, and directed the experiments."
+      cost:
+        wall_time: "Not tracked"
+        spend_usd: "Not tracked"
+        hardware: "Local development environment"
+      prompting_notes: "Human design and review throughout."
+  spend_usd: "Not separately tracked"
+  notes: >-
+    The author chose the research question, network architecture, proof
+    strategy, and experimental comparisons, and directed and reviewed the
+    agent-assisted implementation. The solver discovers models and
+    certificates; the formal lower-bound certificates are replayed and
+    checked by Lean's kernel.
+
+fidelity:
+  divergences: >-
+    The 5-bit parity statement is intentionally weaker than the SAT search's
+    width-5 candidate minimum: the width-4 UNSAT certificate has not been
+    kernel-checked due to resource limits. Experimental training results
+    are empirical, not formally verified.
+
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: >-
+    The author reports reviewing the formal statements and proof development.
+    No independent external mathematical review is claimed.
+
+alignment:
+  namespace: "Net"
+  statements:
+    - source: "Exact minimum width for 3-bit parity"
+      lean: "Net.parity3_min_width"
+      module: "Challenge"
+      status: "proved"
+      note: "Width 3 witness and exclusion of every width <= 2."
+    - source: "Exact minimum width for 4-bit parity"
+      lean: "Net.parity4_min_width"
+      module: "Challenge"
+      status: "proved"
+      note: "Width 4 witness and exclusion of every width <= 3."
+    - source: "Bounds for 5-bit parity"
+      lean: "Net.parity5_width_bounds"
+      module: "Challenge"
+      status: "partial"
+      note: "Width 5 witness and exclusion of widths <= 3; width 4 is unresolved."
+    - source: "Exact minimum width for majority"
+      lean: "Net.majority_min_width"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact width 1 for every positive input size."
+    - source: "Exact minimum width for comparison"
+      lean: "Net.gt2_4_min_width"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact minimum width 2 for 2-bit operands."
+    - source: "Exact minimum width for addition carry"
+      lean: "Net.sumhigh_4_min_width"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact minimum width 2 for 2-bit operands."
+    - source: "Exact minimum width for comparison"
+      lean: "Net.gt2_6_min_width"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact minimum width 3 for 3-bit operands."
+    - source: "Exact minimum width for addition carry"
+      lean: "Net.sumhigh_6_min_width"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact minimum width 3 for 3-bit operands."
+
+acknowledgements: >-
+  Lean 4, Mathlib, CaDiCaL, and PyTorch. The README credits Claude for the
+  agent-assisted implementation under Ivan Chupryna's direction and review.

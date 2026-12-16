@@ -1,3 +1,4 @@
+module
 /-
 `majority` turns out to need only width 1: it's a single linear threshold function by itself
 (weights all `1`, threshold `⌊n/2⌋ + 1`), so a width-1 network -- one hidden neuron computing
@@ -8,9 +9,12 @@ independent of its input* (not merely equal on all inputs, but syntactically the
 sum), but `majority n` is not constant for any `n ≥ 1` (it's `false` at `x = 0` and `true` at
 `x = 2^n - 1`). No SAT certificate is needed for either direction.
 -/
-import Net.Core
-import Net.Encode
-import Net.CountBridge
+public import Net.Core
+public import Net.Encode
+public import Net.CountBridge
+
+
+@[expose] public section
 
 namespace Net
 
@@ -82,7 +86,7 @@ theorem no_net_width0_majority (n : Nat) (hn : 1 ≤ n) :
 
 /-- The minimal width for `majority n` (`n ≥ 1`) is exactly 1: some width-1 network computes it,
 and no width-0 network does. -/
-theorem majority_min_width (n : Nat) (hn : 1 ≤ n) :
+theorem majority_min_width_proof (n : Nat) (hn : 1 ≤ n) :
     (∃ net : Network n 1, net.Computes (majority n)) ∧
       ∀ net : Network n 0, ¬ net.Computes (majority n) :=
   ⟨⟨majorityNet n, majorityNet_computes n⟩, no_net_width0_majority n hn⟩

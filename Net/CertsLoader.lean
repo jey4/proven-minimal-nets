@@ -1,3 +1,4 @@
+module
 /-
 Loads the certificates from `certs/` and lets the **kernel** check each of them.
 No `native_decide`: every check is `Eq.refl true`, verified by kernel reduction.
@@ -6,8 +7,12 @@ this project's `encode n w f` (parity instances only: `f := parity n`).
 
 The meta code below is untrusted: it only builds literal data and states the facts to check.
 -/
-import Lean
-import Net.Encode
+public meta import Lean
+public import Net.Core
+public import Net.Encode
+
+
+@[expose] public section
 
 open Lean Elab Command Meta
 
@@ -29,6 +34,8 @@ theorem forall_mem_cons_of {α} {P : α → Prop} {a : α} {l : List α} (h : P 
 def cases : List (Nat × Nat) :=
   [(3, 1), (3, 2), (4, 1), (4, 2), (4, 3), (5, 1), (5, 2), (5, 3)]
 
+meta section
+
 private structure Row where
   key : Nat
   cls : List Nat
@@ -36,28 +43,28 @@ private structure Row where
   deriving Inhabited
 
 /-- Largest number of database nodes checked by a single theorem. -/
-private def chunk : Nat := 100
+private meta def chunk : Nat := 100
 
-private def natList (l : List Nat) : Expr := toExpr l
+private meta def natList (l : List Nat) : Expr := toExpr l
 
-private def define (name : Name) (type value : Expr) : TermElabM Unit :=
+private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
   addDecl <| .defnDecl
     { name, levelParams := [], type, value, hints := .regular 1, safety := .safe }
 
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
-private def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
+private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
   addDecl <| .thmDecl
     { name, levelParams := [], type := ← mkEq lhs rhs, value := ← mkEqRefl rhs }
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
-private partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
+private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
   if lo ≥ hi then mkConst ``Rup.Db.nil else
     let m := (lo + hi) / 2
     let r := rows[m]!
     mkApp5 (mkConst ``Rup.Db.node) (mkNatLit r.key) (natList r.cls) (natList r.hints)
       (dbExpr rows lo m) (dbExpr rows (m + 1) hi)
 
-private partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
+private meta partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
   if lo ≥ hi then mkConst ``Rup.Tab.nil else
     let m := (lo + hi) / 2
     mkApp4 (mkConst ``Rup.Tab.node) (mkNatLit rows[m]!.1) (mkNatLit rows[m]!.2)
@@ -66,7 +73,7 @@ private partial def tabExpr (rows : Array (Nat × Nat)) (lo hi : Nat) : Expr :=
 /-- Defines the tree over `rows[lo, hi)`, split into small constants, and proves
 `checkTree db subtree = true` for each piece. Returns the constant and the proof. The full
 database is not yet known while the pieces are built, so this is done in two passes. -/
-private partial def pieces (pre : Name) (rows : Array Row) (lo hi : Nat) :
+private meta partial def pieces (pre : Name) (rows : Array Row) (lo hi : Nat) :
     StateT (Array Name) TermElabM Expr := do
   if hi - lo ≤ chunk then
     let name := pre.str s!"piece_{lo}"
@@ -81,7 +88,7 @@ private partial def pieces (pre : Name) (rows : Array Row) (lo hi : Nat) :
     left right
 
 /-- Proof of `checkTree db t = true`, following the shape of `t`. -/
-private partial def glue (pre : Name) (db : Expr) (rows : Array Row) (lo hi : Nat) :
+private meta partial def glue (pre : Name) (db : Expr) (rows : Array Row) (lo hi : Nat) :
     TermElabM Expr := do
   let tru := mkConst ``Bool.true
   if hi - lo ≤ chunk then
@@ -103,7 +110,7 @@ private partial def glue (pre : Name) (db : Expr) (rows : Array Row) (lo hi : Na
 together with the dense -> logical renaming table from the matching `cnf/{n}_{w}.map` file
 (one `dense logical` pair per line, as written by `Net/Export.lean`). `Rup.subseq` applies
 `back tab` to translate before comparing against `encode`'s (logical-id) clauses. -/
-private def load (path mapPath : System.FilePath) : IO (Array Row × Array (Nat × Nat)) := do
+private meta def load (path mapPath : System.FilePath) : IO (Array Row × Array (Nat × Nat)) := do
   let mut rows := #[]
   for line in (← IO.FS.readFile path).splitOn "\n" do
     let nums (s : String) := (s.splitOn " ").filterMap String.toNat?
@@ -119,6 +126,8 @@ private def load (path mapPath : System.FilePath) : IO (Array Row × Array (Nat 
       | _, _ => pure ()
     | _ => pure ()
   return (rows, tab.qsort (·.1 < ·.1))
+
+end
 
 /-- `load_certificate n w` declares `c{n}_{w}.unsat : Unsat (n, w)` by loading and
 kernel-checking `certs/{n}_{w}.txt`. Each case is elaborated in its *own* file (see
@@ -170,7 +179,7 @@ def UnsatFor (f : Nat → Nat → Bool) (p : Nat × Nat) : Prop :=
 
 /-- Looks up a task's boolean function by name, matching `Export.lean`'s `allTasks` (`gt2`,
 `sumhigh` take `n`, the *total* bit width, and use `n / 2`-bit operands internally). -/
-private def taskExpr (task : Name) (n : Expr) : Expr :=
+private meta def taskExpr (task : Name) (n : Expr) : Expr :=
   if task == `majority then mkApp (mkConst ``majority) n
   else if task == `gt2 then mkApp (mkConst ``gt2) (mkApp2 (mkConst ``Nat.div) n (mkNatLit 2))
   else if task == `sumhigh then
@@ -233,7 +242,7 @@ elab "assemble_unsat_all" : command => do
     let motive := mkConst ``Unsat
     let mut list ← mkListLit ty []
     let mut pf ← mkAppM ``List.forall_mem_nil #[motive]
-    for (n, w) in cases.reverse do
+    for (n, w) in [(5, 3), (5, 2), (5, 1), (4, 3), (4, 2), (4, 1), (3, 2), (3, 1)] do
       let h := mkConst (`Net ++ Name.mkSimple s!"c{n}_{w}" ++ `unsat)
       pf ← mkAppM ``forall_mem_cons_of #[h, pf]
       list ← mkAppM ``List.cons #[toExpr (n, w), list]

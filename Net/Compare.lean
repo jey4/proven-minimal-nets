@@ -1,3 +1,4 @@
+module
 /-
 Width-minimality for two "new math" tasks beyond parity, each on 2-bit and 3-bit operands
 (`n = 4, 6` total input bits): `gt2 k` ("`a > b`" for two `k`-bit numbers `a, b`, packed into
@@ -12,16 +13,19 @@ found for `w = w_min`, decoded back into concrete ternary weights and integer th
 (`train/decode_net.py`) and checked in Python against all `2^n` inputs before being transcribed
 here, then re-checked independently by Lean's own `decide`.
 -/
-import Net.Core
-import Net.CertsLoader
-import Net.Encode
-import Net.Main
-import Net.Certs.Tgt2_4_1
-import Net.Certs.Tsumhigh_4_1
-import Net.Certs.Tgt2_6_1
-import Net.Certs.Tgt2_6_2
-import Net.Certs.Tsumhigh_6_1
-import Net.Certs.Tsumhigh_6_2
+public import Net.Core
+public import Net.CertsLoader
+public import Net.Encode
+public import Net.Main
+public import Net.Certs.Tgt2_4_1
+public import Net.Certs.Tsumhigh_4_1
+public import Net.Certs.Tgt2_6_1
+public import Net.Certs.Tgt2_6_2
+public import Net.Certs.Tsumhigh_6_1
+public import Net.Certs.Tsumhigh_6_2
+
+
+@[expose] public section
 
 namespace Net
 
@@ -55,7 +59,7 @@ theorem gt2Net4_2_computes : gt2Net4_2.Computes (fun x => gt2 2 x) := by
 theorem no_net_le1_gt2_4 : ∀ w' ≤ 1, ∀ net : Network 4 w', ¬ net.Computes (fun x => gt2 2 x) :=
   no_net_le_width_for (fun n x => gt2 (n / 2) x) cgt2_4_1.unsat (by norm_num) (by norm_num)
 
-theorem gt2_4_min_width :
+theorem gt2_4_min_width_proof :
     (∃ net : Network 4 2, net.Computes (fun x => gt2 2 x)) ∧
       ∀ w' ≤ 1, ∀ net : Network 4 w', ¬ net.Computes (fun x => gt2 2 x) :=
   ⟨⟨gt2Net4_2, gt2Net4_2_computes⟩, no_net_le1_gt2_4⟩
@@ -80,7 +84,7 @@ theorem no_net_le1_sumhigh_4 :
   no_net_le_width_for (fun n x => sumHighBit (n / 2) x) csumhigh_4_1.unsat
     (by norm_num) (by norm_num)
 
-theorem sumhigh_4_min_width :
+theorem sumhigh_4_min_width_proof :
     (∃ net : Network 4 2, net.Computes (fun x => sumHighBit 2 x)) ∧
       ∀ w' ≤ 1, ∀ net : Network 4 w', ¬ net.Computes (fun x => sumHighBit 2 x) :=
   ⟨⟨sumhighNet4_2, sumhighNet4_2_computes⟩, no_net_le1_sumhigh_4⟩
@@ -108,7 +112,7 @@ theorem gt2Net6_3_computes : gt2Net6_3.Computes (fun x => gt2 3 x) := by
 theorem no_net_le2_gt2_6 : ∀ w' ≤ 2, ∀ net : Network 6 w', ¬ net.Computes (fun x => gt2 3 x) :=
   no_net_le_width_for (fun n x => gt2 (n / 2) x) cgt2_6_2.unsat (by norm_num) (by norm_num)
 
-theorem gt2_6_min_width :
+theorem gt2_6_min_width_proof :
     (∃ net : Network 6 3, net.Computes (fun x => gt2 3 x)) ∧
       ∀ w' ≤ 2, ∀ net : Network 6 w', ¬ net.Computes (fun x => gt2 3 x) :=
   ⟨⟨gt2Net6_3, gt2Net6_3_computes⟩, no_net_le2_gt2_6⟩
@@ -139,7 +143,7 @@ theorem no_net_le2_sumhigh_6 :
   no_net_le_width_for (fun n x => sumHighBit (n / 2) x) csumhigh_6_2.unsat
     (by norm_num) (by norm_num)
 
-theorem sumhigh_6_min_width :
+theorem sumhigh_6_min_width_proof :
     (∃ net : Network 6 3, net.Computes (fun x => sumHighBit 3 x)) ∧
       ∀ w' ≤ 2, ∀ net : Network 6 w', ¬ net.Computes (fun x => sumHighBit 3 x) :=
   ⟨⟨sumhighNet6_3, sumhighNet6_3_computes⟩, no_net_le2_sumhigh_6⟩

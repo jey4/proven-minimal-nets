@@ -1,11 +1,15 @@
+module
 /-
 Direct (non-inductive) soundness facts for the "shape" clauses: the not-both-weight-bits
 clauses, the ordinal-threshold monotonicity/base clauses (`hiddenShape`/`outputShape`), and the
 "no active inputs" special case of `hiddenActivation`. Everything here is a one-line
 consequence of `τ`'s intended meaning, no counting involved.
 -/
-import Net.ActivationSound
-import Net.Core
+public import Net.ActivationSound
+public import Net.Core
+
+
+@[expose] public section
 
 namespace Net
 

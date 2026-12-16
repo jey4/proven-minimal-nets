@@ -1,3 +1,4 @@
+module
 /-
 Assembles `unsat_all : AllUnsat cases` from the per-case `c{n}_{w}.unsat` facts, each proved
 in its own file under `Net/Certs/` (imported below). Splitting per case keeps each file's peak
@@ -20,14 +21,17 @@ unbuilt: on a machine with more memory or patience, running `lake build Net.Cert
 adding `import Net.Certs.C54` here plus `(5, 4)` to `cases` in `Net/CertsLoader.lean` completes
 the full nine-case result with no code changes needed.
 -/
-import Net.Certs.C31
-import Net.Certs.C32
-import Net.Certs.C41
-import Net.Certs.C42
-import Net.Certs.C43
-import Net.Certs.C51
-import Net.Certs.C52
-import Net.Certs.C53
+public import Net.Certs.C31
+public import Net.Certs.C32
+public import Net.Certs.C41
+public import Net.Certs.C42
+public import Net.Certs.C43
+public import Net.Certs.C51
+public import Net.Certs.C52
+public import Net.Certs.C53
+
+
+@[expose] public section
 
 namespace Net
 

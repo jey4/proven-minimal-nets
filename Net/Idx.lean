@@ -1,9 +1,13 @@
+module
 /-
 The 12 SAT-variable families as one sum type, with its key function `keyOf` (via `vid`) and a
 single global injectivity lemma on bounded indices. This is the one place that touches `vid`
 directly; everywhere else (`Sound.lean`) only uses `keyOf_inj` + `lookup_map_eq`.
 -/
-import Net.Encode
+public import Net.Encode
+
+
+@[expose] public section
 
 namespace Net
 

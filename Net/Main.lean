@@ -1,3 +1,4 @@
+module
 /-
 The final assembly: combines the SAT-certified `Unsat` facts (`Net.Certs`, kernel-checked) with
 the soundness theorem (`Net.Sound.encode_sat`) to get genuine "no small network computes parity
@@ -13,10 +14,13 @@ computes 5-bit parity (5_4, which would push this to ≤ 4, is not yet kernel-ch
 all fully kernel-checked, no `sorry`, only the standard `[propext, Classical.choice, Quot.sound]`
 axioms.
 -/
-import Net.Certs
-import Net.Core
-import Net.Sound
-import Net.CountBridge
+public import Net.Certs
+public import Net.Core
+public import Net.Sound
+public import Net.CountBridge
+
+
+@[expose] public section
 
 namespace Net
 
@@ -164,14 +168,14 @@ theorem parityNet_computes (n : Nat) : (parityNet n).Computes (parity n) := by
 
 /-- The minimal width for 3-bit parity is exactly 3: some width-3 network computes it, and no
 network of width ≤ 2 does. -/
-theorem parity3_min_width :
+theorem parity3_min_width_proof :
     (∃ net : Network 3 3, net.Computes (parity 3)) ∧
       ∀ w' ≤ 2, ∀ net : Network 3 w', ¬ net.Computes (parity 3) :=
   ⟨⟨parityNet 3, parityNet_computes 3⟩, no_net_le2_parity3⟩
 
 /-- The minimal width for 4-bit parity is exactly 4: some width-4 network computes it, and no
 network of width ≤ 3 does. -/
-theorem parity4_min_width :
+theorem parity4_min_width_proof :
     (∃ net : Network 4 4, net.Computes (parity 4)) ∧
       ∀ w' ≤ 3, ∀ net : Network 4 w', ¬ net.Computes (parity 4) :=
   ⟨⟨parityNet 4, parityNet_computes 4⟩, no_net_le3_parity4⟩
@@ -179,7 +183,7 @@ theorem parity4_min_width :
 /-- For 5-bit parity: some width-5 network computes it, and no network of width ≤ 3 does, so the
 minimal width is 4 or 5. Kernel-checking certificate `5_4` (see `Net/Certs.lean`) and replacing
 `no_net_le3_parity5` with its width-≤4 analogue here would pin this down to exactly 4. -/
-theorem parity5_width_bounds :
+theorem parity5_width_bounds_proof :
     (∃ net : Network 5 5, net.Computes (parity 5)) ∧
       ∀ w' ≤ 3, ∀ net : Network 5 w', ¬ net.Computes (parity 5) :=
   ⟨⟨parityNet 5, parityNet_computes 5⟩, no_net_le3_parity5⟩

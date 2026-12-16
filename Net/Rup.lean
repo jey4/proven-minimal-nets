@@ -1,3 +1,6 @@
+module
+
+@[expose] public section
 /-
 A tiny reverse-unit-propagation (RUP / LRAT without RAT steps) checker, meant to be run by the
 kernel, together with its soundness proof. Nothing here depends on graphs or on Mathlib tactics

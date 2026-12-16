@@ -1,5 +1,9 @@
-import Net.Encode
-import Net.Core
+module
+public import Net.Encode
+public import Net.Core
+
+
+@[expose] public section
 
 open Net
 
