@@ -1,3 +1,4 @@
+module
 /-
 Generic version of the "literal-list / counter" correspondence, parametrized by two abstract
 key functions (`keyP`/`keyQ`) instead of hardcoded `vid` tags, and by an abstract index list
@@ -5,8 +6,11 @@ key functions (`keyP`/`keyQ`) instead of hardcoded `vid` tags, and by an abstrac
 variables over the active raw inputs (`HiddenSound.lean`), once for an output neuron's U/V
 AND-gate outputs over all `j < w` (`OutputSound.lean`).
 -/
-import Net.ActivationSound
-import Mathlib
+public import Net.ActivationSound
+public import Mathlib
+
+
+@[expose] public section
 
 namespace Net
 
