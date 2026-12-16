@@ -1,3 +1,4 @@
+module
 /-
 `majority` turns out to need only width 1: it's a single linear threshold function by itself
 (weights all `1`, threshold `⌊n/2⌋ + 1`), so a width-1 network -- one hidden neuron computing
@@ -8,9 +9,12 @@ independent of its input* (not merely equal on all inputs, but syntactically the
 sum), but `majority n` is not constant for any `n ≥ 1` (it's `false` at `x = 0` and `true` at
 `x = 2^n - 1`). No SAT certificate is needed for either direction.
 -/
-import Net.Core
-import Net.Encode
-import Net.CountBridge
+public import Net.Core
+public import Net.Encode
+public import Net.CountBridge
+
+
+@[expose] public section
 
 namespace Net
 

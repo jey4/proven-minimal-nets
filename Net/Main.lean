@@ -1,3 +1,4 @@
+module
 /-
 The final assembly: combines the SAT-certified `Unsat` facts (`Net.Certs`, kernel-checked) with
 the soundness theorem (`Net.Sound.encode_sat`) to get genuine "no small network computes parity
@@ -13,10 +14,13 @@ computes 5-bit parity (5_4, which would push this to ≤ 4, is not yet kernel-ch
 all fully kernel-checked, no `sorry`, only the standard `[propext, Classical.choice, Quot.sound]`
 axioms.
 -/
-import Net.Certs
-import Net.Core
-import Net.Sound
-import Net.CountBridge
+public import Net.Certs
+public import Net.Core
+public import Net.Sound
+public import Net.CountBridge
+
+
+@[expose] public section
 
 namespace Net
 
