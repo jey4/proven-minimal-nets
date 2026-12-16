@@ -1,6 +1,9 @@
-"""Decode a SAT model (from CaDiCaL, dense DIMACS ids) back into an explicit ternary-weight
-network (w1, theta1, w2, theta2), by inverting the `vid` Horner encoding from Net/Encode.lean
-and using the cnf/{name}.map file (dense id -> logical vid)."""
+"""Decode CaDiCaL's dense DIMACS model into the ternary network encoded by Net.Encode.lean.
+
+The Horner digit base MUST match Net.Encode.vid (currently 256).
+Input model is read from /tmp/<name>.sol; map from cnf/<name>.map.
+"""
+import json
 import sys
 
 def vid(tag, args):
@@ -12,71 +15,75 @@ def vid(tag, args):
 
 def load_map(path):
     dense_to_logical = {}
-    for line in open(path):
-        parts = line.split()
-        if len(parts) == 2:
-            d, l = int(parts[0]), int(parts[1])
-            dense_to_logical[d] = l
+    with open(path) as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) == 2:
+                d, logical = map(int, parts)
+                dense_to_logical[d] = logical
     return dense_to_logical
 
 def load_sol(path):
-    # returns dict: logical_var_number -> True/False (positive dense lit true, negative false)
     assign = {}
-    for line in open(path):
-        if line.startswith('v'):
-            for tok in line.split()[1:]:
-                v = int(tok)
-                if v == 0:
-                    continue
-                assign[abs(v)] = v > 0
+    with open(path) as f:
+        for line in f:
+            if line.startswith("v"):
+                for tok in line.split()[1:]:
+                    v = int(tok)
+                    if v:
+                        assign[abs(v)] = v > 0
     return assign
 
 def decode(name, n, w):
     dense_to_logical = load_map(f"cnf/{name}.map")
     sol = load_sol(f"/tmp/{name}.sol")
-    logical_to_dense = {}
-    for d, l in dense_to_logical.items():
-        logical_to_dense.setdefault(l, d)
+    logical_to_dense = {logical: dense for dense, logical in dense_to_logical.items()}
 
     def lit_true(logical_var):
-        d = logical_to_dense.get(logical_var)
-        if d is None:
-            return None
-        return sol.get(d, None)
+        dense = logical_to_dense.get(logical_var)
+        return None if dense is None else sol.get(dense)
 
-    w1 = {}
-    theta1 = {}
+    hidden = []
     for j in range(w):
+        weights = []
         for i in range(n):
             pos = lit_true(vid(0, [j, i]))
             neg = lit_true(vid(1, [j, i]))
-            w1[(j, i)] = 1 if pos else (-1 if neg else 0)
+            weights.append(1 if pos else (-1 if neg else 0))
         tmax = 0
-        for t in range(0, 2 * n + 2):
-            v = lit_true(vid(2, [j, t]))
-            if v:
+        for t in range(2 * n + 2):
+            if lit_true(vid(2, [j, t])):
                 tmax = t
-        theta1[j] = tmax - n
+        hidden.append({"weights": weights, "threshold": tmax - n})
 
-    w2 = {}
+    output_weights = []
     for j in range(w):
         pos = lit_true(vid(3, [j]))
         neg = lit_true(vid(4, [j]))
-        w2[j] = 1 if pos else (-1 if neg else 0)
+        output_weights.append(1 if pos else (-1 if neg else 0))
     tmax = 0
-    for t in range(0, 2 * w + 2):
-        v = lit_true(vid(5, [t]))
-        if v:
+    for t in range(2 * w + 2):
+        if lit_true(vid(5, [t])):
             tmax = t
-    theta2 = tmax - w
 
-    return w1, theta1, w2, theta2
+    return {
+        "n": n,
+        "w": w,
+        "hidden": hidden,
+        "output": {"weights": output_weights, "threshold": tmax - w},
+    }
 
 if __name__ == "__main__":
+    if len(sys.argv) not in (4, 5):
+        raise SystemExit("usage: decode_net.py <name> <n> <w> [--json]")
     name, n, w = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    w1, theta1, w2, theta2 = decode(name, n, w)
-    print("hidden weights w1[j][i]:")
-    for j in range(w):
-        row = [w1[(j, i)] for i in range(n)]
-        print(f"  j={j}: w={row}  theta1={theta1[j]}")
-    print("output weights w2[j]:", [w2[j] for j in range(w)], " theta2 =", theta2)
+    result = decode(name, n, w)
+    if len(sys.argv) == 5:
+        if sys.argv[4] != "--json":
+            raise SystemExit("unknown option")
+        print(json.dumps(result, indent=2))
+    else:
+        print("hidden weights:")
+        for j, neuron in enumerate(result["hidden"]):
+            print(f"  j={j}: w={neuron['weights']} theta={neuron['threshold']}")
+        print("output:", result["output"])
