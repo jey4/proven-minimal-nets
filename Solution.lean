@@ -36,13 +36,13 @@ theorem gt2_4_min_width' : (∃ net : Network 4 2, net.Computes (fun x => gt2 2 
 
 theorem sumhigh_4_min_width' : (∃ net : Network 4 2, net.Computes (fun x => sumHighBit 2 x)) ∧
     ∀ w' ≤ 1, ∀ net : Network 4 w', ¬ net.Computes (fun x => sumHighBit 2 x) :=
-  sumhigh_4_min_width
+  sumhigh_4_min_width_proof
 
 theorem gt2_6_min_width' : (∃ net : Network 6 3, net.Computes (fun x => gt2 3 x)) ∧
     ∀ w' ≤ 2, ∀ net : Network 6 w', ¬ net.Computes (fun x => gt2 3 x) := gt2_6_min_width_proof
 
 theorem sumhigh_6_min_width' : (∃ net : Network 6 3, net.Computes (fun x => sumHighBit 3 x)) ∧
     ∀ w' ≤ 2, ∀ net : Network 6 w', ¬ net.Computes (fun x => sumHighBit 3 x) :=
-  sumhigh_6_min_width
+  sumhigh_6_min_width_proof
 
 end Net
