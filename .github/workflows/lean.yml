@@ -29,7 +29,7 @@ jobs:
       - name: Generate comparator LRAT certificates
         run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
       - name: Kernel-check comparator minimality theorem
-        run: lake build -j 1 Net.Compare
+        run: lake -Kjobs=1 build Net.Compare
 
   palomar-preflight:
     needs: build
@@ -37,7 +37,7 @@ jobs:
     with:
       repository: ${{ github.repository }}
       commit: ${{ github.sha }}
-      pipeline_commit: 371b10270cd842146ac1d535cfa756092da526ff
+      pipeline_commit: 371b10270cd842146ac1d535ac1d535cfa756092da526ff
       request_id: pmnet0000001
       mode: full
       execution_profile: palomar-standard-v1
