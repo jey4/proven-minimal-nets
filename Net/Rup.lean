@@ -377,10 +377,17 @@ theorem subseq_mem {tab} : ∀ (ds cs : List Clause), subseq tab cs ds = true �
         · rw [sameClause_eq _ _ hs]; simp
         · cases cs with
           | nil => simp at hc
-          | cons c₁ cs => exact List.mem_cons_of_mem _ (ih _ h c hc)
+          | cons c₁ cs =>
+              have hsub : subseq tab (c₁ :: cs) ds = true := by
+                rw [subseq_eq_legacy]
+                exact h
+              exact List.mem_cons_of_mem _ (ih _ hsub c hc)
       | false =>
         rw [hs, cond_false] at h
-        exact List.mem_cons_of_mem _ (ih _ h c hc)
+        have hsub : subseq tab (c₀ :: cs) ds = true := by
+          rw [subseq_eq_legacy]
+          exact h
+        exact List.mem_cons_of_mem _ (ih _ hsub c hc)
 
 theorem sat_back {τ : Nat → Bool} {tab c} (h : Sat τ (c.map (back tab))) :
     Sat (fun v => τ (tab.get v)) c := by
