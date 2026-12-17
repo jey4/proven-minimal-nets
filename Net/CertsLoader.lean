@@ -280,8 +280,33 @@ elab "load_certificate_data_task " task:ident n:num w:num : command => do
     define (pre.str "tab") (mkConst ``Rup.Tab) (tabExpr tab 0 tab.size)
     define (pre.str "emptyKey") (mkConst ``Nat) (mkNatLit empty.key)
 
-/-- Check one exact subtree of the full LRAT database. The interval must be
-one of the leaves produced by the same midpoint partition used by dbExpr. -/
+/-- Prove a subtree check by checking each LRAT node separately, then
+compose the small facts with checkTree_node. This avoids reducing an entire
+multi-row checkTree expression in one kernel conversion. -/
+private meta partial def checkTreeProof (pre : Name) (db : Expr)
+    (rows : Array Row) (lo hi : Nat) : TermElabM Expr := do
+  if lo >= hi then
+    let name := pre.str s!"empty_{lo}_{hi}"
+    kernelRefl name (mkApp2 (mkConst ``Rup.checkTree) db (mkConst ``Rup.Db.nil))
+      (mkConst ``Bool.true)
+    return mkConst name
+  let m := (lo + hi) / 2
+  let r := rows[m]!
+  let left ← checkTreeProof pre db rows lo m
+  let right ← checkTreeProof pre db rows (m + 1) hi
+  let nodeName := pre.str s!"nodecheck_{lo}_{hi}"
+  let nodeCheck := mkApp4 (mkConst ``Rup.checkNode) db (mkNatLit r.key)
+    (natList r.cls) (natList r.hints)
+  kernelRefl nodeName nodeCheck (mkConst ``Bool.true)
+  let proof ← mkAppM ``Rup.checkTree_node #[mkConst nodeName, left, right]
+  let treeName := pre.str s!"treecheck_{lo}_{hi}"
+  define treeName
+    (mkEq (mkApp2 (mkConst ``Rup.checkTree) db (dbExpr rows lo hi))
+      (mkConst ``Bool.true)) proof
+  return mkConst treeName
+
+/-- Check one exact subtree of the full LRAT database. Every LRAT row is
+kernel-checked independently; the resulting facts are composed structurally. -/
 elab "check_certificate_chunk_task " task:ident n:num w:num lo:num hi:num : command => do
   let task := task.getId
   let n := n.getNat
@@ -296,13 +321,14 @@ elab "check_certificate_chunk_task " task:ident n:num w:num lo:num hi:num : comm
   liftTermElabM do
     let pre := `Net ++ Name.mkSimple s!"c{task}_{n}_{w}"
     let db := mkConst (pre.str "db")
-    let pieceName := pre.str s!"piece_{lo}_{hi}"
     let checkedName := pre.str s!"checked_{lo}_{hi}"
-    define pieceName (mkConst ``Rup.Db) (dbExpr rows lo hi)
-    kernelRefl checkedName
-      (mkApp2 (mkConst ``Rup.checkTree) db (mkConst pieceName))
-      (mkConst ``Bool.true)
-    IO.eprintln s!"{task}_{n}_{w}: independently checked rows [{lo}, {hi})"
+    let proof ← checkTreeProof pre db rows lo hi
+    let expected := mkApp2 (mkConst ``Rup.checkTree) db (dbExpr rows lo hi)
+    let proofType ← inferType proof
+    let theoremType ← mkEq expected (mkConst ``Bool.true)
+    addDecl <| .thmDecl
+      { name := checkedName, levelParams := [], type := theoremType, value := proof }
+    IO.eprintln s!"{task}_{n}_{w}: independently checked rows [{lo}, {hi}) node-by-node"
     (← IO.getStderr).flush
 
 /-! ### Assemble independently checked LRAT chunks
