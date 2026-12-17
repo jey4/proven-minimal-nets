@@ -1,5 +1,7 @@
 module
-public import Mathlib
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Int.Basic
+public import Mathlib.Tactic.Omega
 
 
 @[expose] public section
