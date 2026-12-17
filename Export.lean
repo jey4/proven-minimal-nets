@@ -1,6 +1,6 @@
 module
 public import Net.Encode
-public import Net.Core
+public import Net.Tasks
 
 
 @[expose] public section
