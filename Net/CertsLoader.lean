@@ -56,7 +56,7 @@ private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := d
   let lhsNF ← liftMetaM <| reduce lhs
   addDecl <| .thmDecl
     { name, levelParams := [], type := ← mkEq lhs rhs,
-      value := mkEqRefl lhsNF }
+      value := ← liftMetaM <| mkEqRefl lhsNF }
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
