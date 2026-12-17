@@ -1,14 +1,15 @@
 name: Lean CI
 
 on:
-  concurrency:
-    group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.head.ref || github.ref }}
-    cancel-in-progress: true
   push:
     branches: ["main", "palomar/**", "research/comparison-expansion"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
