@@ -58,6 +58,12 @@ private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := d
     { name, levelParams := [], type := ← mkEq lhs rhs,
       value := ← liftMetaM <| mkEqRefl lhsNF }
 
+/-- Construct a kernel-checked reflexivity proof without adding a declaration
+to the environment. Useful for the many small LRAT node checks inside a chunk. -/
+private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
+  let lhsNF ← liftMetaM <| reduce lhs
+  liftMetaM <| mkEqRefl lhsNF
+
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
   if lo ≥ hi then mkConst ``Rup.Db.nil else
@@ -286,23 +292,18 @@ multi-row checkTree expression in one kernel conversion. -/
 private meta partial def checkTreeProof (pre : Name) (db : Expr)
     (rows : Array Row) (lo hi : Nat) : TermElabM Expr := do
   if lo >= hi then
-    let name := pre.str s!"empty_{lo}_{hi}"
-    kernelRefl name (mkApp2 (mkConst ``Rup.checkTree) db (mkConst ``Rup.Db.nil))
-      (mkConst ``Bool.true)
-    return mkConst name
+    return ← kernelReflProof
+      (mkApp2 (mkConst ``Rup.checkTree) db (mkConst ``Rup.Db.nil))
   let m := (lo + hi) / 2
   let r := rows[m]!
   let left ← checkTreeProof pre db rows lo m
   let right ← checkTreeProof pre db rows (m + 1) hi
-  let nodeName := pre.str s!"nodecheck_{lo}_{hi}"
   let nodeCheck := mkApp4 (mkConst ``Rup.checkNode) db (mkNatLit r.key)
     (natList r.cls) (natList r.hints)
-  kernelRefl nodeName nodeCheck (mkConst ``Bool.true)
-  -- Keep the proof as an expression instead of registering a named theorem
-  -- for every internal subtree. Only the per-row checkNode facts and the final
-  -- chunk theorem need declarations; this avoids thousands of environment entries.
-  let proof ← mkAppM ``Rup.checkTree_node #[mkConst nodeName, left, right]
-  return proof
+  let nodeProof ← kernelReflProof nodeCheck
+  -- Compose the node and subtree facts directly as proof expressions. No
+  -- temporary theorem declarations are added for internal nodes or leaves.
+  mkAppM ``Rup.checkTree_node #[nodeProof, left, right]
 
 /-- Check one exact subtree of the full LRAT database. Every LRAT row is
 kernel-checked independently; the resulting facts are composed structurally. -/
