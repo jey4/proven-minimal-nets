@@ -9,6 +9,8 @@ AND-gate outputs over all `j < w` (`OutputSound.lean`).
 public import Net.ActivationSound
 public import Mathlib
 
+@[expose] public section
+
 
 namespace Net
 
