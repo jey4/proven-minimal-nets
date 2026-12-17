@@ -36,7 +36,24 @@ jobs:
       - name: Generate comparator LRAT certificates
         run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
       - name: Kernel-check comparator minimality theorem
-        run: lake build Net.Compare8
+        run: |
+          set -o pipefail
+          echo "Kernel check started: $(date -u --iso-8601=seconds)"
+          free -h
+          /usr/bin/time -v lake build Net.Compare8 2>&1 | tee kernel-check.log
+          echo "Kernel check finished: $(date -u --iso-8601=seconds)"
+          free -h
+      - name: Upload kernel-check diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparator-kernel-check-diagnostics
+          path: |
+            kernel-check.log
+            certs/gt2_8_3.txt
+            cnf/gt2_8_3.map
+          if-no-files-found: warn
+          retention-days: 7
 
   palomar-preflight:
     needs: build
