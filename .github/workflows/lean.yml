@@ -33,8 +33,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cadical
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
       - name: Build CNF exporter
         timeout-minutes: 15
         run: lake build export
@@ -42,6 +40,8 @@ jobs:
         run: lake exe export gt2 8 1 2 3
       - name: Generate comparator LRAT certificates
         run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
       - name: Kernel-check comparator minimality theorem
         run: |
           set -o pipefail
