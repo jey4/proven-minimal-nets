@@ -6,13 +6,9 @@ key functions (`keyP`/`keyQ`) instead of hardcoded `vid` tags, and by an abstrac
 variables over the active raw inputs (`HiddenSound.lean`), once for an output neuron's U/V
 AND-gate outputs over all `j < w` (`OutputSound.lean`).
 -/
+public import Net.ActivationSound
 public import Mathlib
-public import Mathlib.Tactic.Omega
-public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.NormNum
 
-
-@[expose] public section
 
 namespace Net
 
