@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Key by commit so a wedged run from an older commit cannot block the latest fix.
-  # Push and PR events for the same commit still share a group.
-  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.sha }}
+  # Serialize CI per branch; a new commit cancels stale work on that branch.
+  # Use the PR head branch when running for pull_request events.
+  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
