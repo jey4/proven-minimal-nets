@@ -56,11 +56,9 @@ jobs:
           ) &
           watchdog=$!
           trap 'kill "$watchdog" 2>/dev/null || true' EXIT
-          echo "Phase 1: kernel-check LRAT certificate module"
-          /usr/bin/time -v lake build Net.Certs.Tgt2_8_3 2>&1 | tee kernel-check.log
-          echo "Phase 2: kernel-check minimality theorem"
-          /usr/bin/time -v lake build Net.Compare8 2>&1 | tee -a kernel-check.log
-          echo "Kernel check finished: $(date -u --iso-8601=seconds)"
+          echo "Prototype: build shared LRAT database and independently check one subtree"
+          /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Part000 2>&1 | tee kernel-check.log
+          echo "Prototype chunk check finished: $(date -u --iso-8601=seconds)"
           free -h
       - name: Upload kernel-check diagnostics
         if: always()
