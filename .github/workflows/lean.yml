@@ -59,7 +59,7 @@ jobs:
           echo "Generate 128 independently checked LRAT chunk modules"
           python3 experiments/generate_lrat_chunks.py
           echo "Kernel-check every chunk and assemble the comparator lower-bound theorem"
-          /usr/bin/time -v lake build -j 1 Net.Compare8 2>&1 | tee kernel-check.log
+          /usr/bin/time -v lake build --jobs=1 Net.Compare8 2>&1 | tee kernel-check.log
           echo "Full comparator minimality theorem build finished: $(date -u --iso-8601=seconds)"
           free -h
       - name: Upload kernel-check diagnostics
