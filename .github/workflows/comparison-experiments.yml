@@ -36,7 +36,7 @@ jobs:
       - name: Generate original-CNF LRAT certificates
         run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
       - name: Kernel-check comparator lower bounds
-        run: lake -Kjobs=1 build Net.Compare
+        run: lake -Kjobs=1 build Net.Compare8
       - name: Upload experiment results
         if: always()
         uses: actions/upload-artifact@v4
