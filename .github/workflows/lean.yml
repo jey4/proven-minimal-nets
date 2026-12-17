@@ -40,10 +40,22 @@ jobs:
           set -o pipefail
           echo "Kernel check started: $(date -u --iso-8601=seconds)"
           free -h
+          # Keep a heartbeat so an externally terminated runner leaves resource
+          # evidence immediately before shutdown, not just the last Lean target.
+          (
+            while true; do
+              echo "RESOURCE SNAPSHOT $(date -u --iso-8601=seconds)"
+              free -h
+              ps -eo pid,ppid,rss,vsz,%mem,etime,stat,comm --sort=-rss | head -n 15
+              sleep 30
+            done
+          ) &
+          watchdog=$!
+          trap 'kill "$watchdog" 2>/dev/null || true' EXIT
           echo "Phase 1: kernel-check LRAT certificate module"
-          /usr/bin/time -v lake build Net.Certs.Tgt2_8_3 2>&1 | tee kernel-check-certificate.log
+          /usr/bin/time -v lake build Net.Certs.Tgt2_8_3 2>&1 | tee kernel-check.log
           echo "Phase 2: kernel-check minimality theorem"
-          /usr/bin/time -v lake build Net.Compare8 2>&1 | tee -a kernel-check-certificate.log
+          /usr/bin/time -v lake build Net.Compare8 2>&1 | tee -a kernel-check.log
           echo "Kernel check finished: $(date -u --iso-8601=seconds)"
           free -h
       - name: Upload kernel-check diagnostics
