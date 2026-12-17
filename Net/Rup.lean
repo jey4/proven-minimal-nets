@@ -207,6 +207,29 @@ def subseq (tab : Tab) (needle target : List Clause) : Bool :=
   | none => true
   | some _ => false
 
+/-- The block-based implementation is extensionally identical to the
+original recursive subsequence checker. -/
+theorem subseq_eq_legacy (tab : Tab) :
+    ∀ needle target, subseq tab needle target = subseqLegacy tab needle target := by
+  intro needle target
+  induction target generalizing needle with
+  | nil =>
+      cases needle <;> simp [subseq, subseqChunk, subseqLegacy]
+  | cons d ds ih =>
+      cases needle with
+      | nil =>
+          simp [subseq, subseqChunk, subseqLegacy]
+      | cons c cs =>
+          by_cases h : sameClause (c.map (back tab)) d
+          · cases cs with
+            | nil =>
+                simp [subseq, subseqChunk, subseqLegacy, h]
+            | cons c' cs' =>
+                simpa [subseq, subseqChunk, subseqLegacy, h] using
+                  (ih (c' :: cs'))
+          · simpa [subseq, subseqChunk, subseqLegacy, h] using
+              (ih (c :: cs))
+
 /-! ### Soundness -/
 
 theorem litTrue_neg (τ : Nat → Bool) (l : Nat) : litTrue τ (neg l) = !litTrue τ l := by
