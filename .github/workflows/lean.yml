@@ -8,7 +8,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  # Key by commit so a wedged run from an older commit cannot block the latest fix.
+  # Push and PR events for the same commit still share a group.
+  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -34,6 +36,7 @@ jobs:
       - name: Fetch Mathlib cache
         run: lake exe cache get
       - name: Build CNF exporter
+        timeout-minutes: 15
         run: lake build export
       - name: Export original comparator CNFs
         run: lake exe export gt2 8 1 2 3
