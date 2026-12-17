@@ -256,4 +256,51 @@ elab "assemble_unsat_all" : command => do
     let type ← mkAppM ``AllUnsat #[mkConst ``cases]
     addDecl <| .thmDecl { name := `Net.unsat_all, levelParams := [], type, value := pf }
 
+
+/-! ### Process-isolated LRAT checking
+
+The legacy command above checks every chunk in one elaboration process.  The
+commands below expose a data-only declaration and an independently compilable
+subtree check, so CI can run each subtree in a fresh Lean process.
+-/
+
+elab "load_certificate_data_task " task:ident n:num w:num : command => do
+  let task := task.getId
+  let n := n.getNat
+  let w := w.getNat
+  let root := (System.FilePath.mk (← getFileName)).parent.getD "." / ".." / ".."
+  let (rows, tab) ←
+    load (root / "certs" / s!"{task}_{n}_{w}.txt") (root / "cnf" / s!"{task}_{n}_{w}.map")
+  let some empty := rows.find? (·.cls.isEmpty) | throwError "no empty clause"
+  liftTermElabM do
+    let pre := `Net ++ Name.mkSimple s!"c{task}_{n}_{w}"
+    define (pre.str "db") (mkConst ``Rup.Db) (dbExpr rows 0 rows.size)
+    define (pre.str "tab") (mkConst ``Rup.Tab) (tabExpr tab 0 tab.size)
+    define (pre.str "emptyKey") (mkConst ``Nat) (mkNatLit empty.key)
+
+/-- Check one exact subtree of the full LRAT database. The interval must be
+one of the leaves produced by the same midpoint partition used by dbExpr. -/
+elab "check_certificate_chunk_task " task:ident n:num w:num lo:num hi:num : command => do
+  let task := task.getId
+  let n := n.getNat
+  let w := w.getNat
+  let lo := lo.getNat
+  let hi := hi.getNat
+  let root := (System.FilePath.mk (← getFileName)).parent.getD "." / ".." / ".."
+  let (rows, _) ←
+    load (root / "certs" / s!"{task}_{n}_{w}.txt") (root / "cnf" / s!"{task}_{n}_{w}.map")
+  if lo >= hi || hi > rows.size then
+    throwError "invalid certificate chunk interval [{lo}, {hi}) for {rows.size} rows"
+  liftTermElabM do
+    let pre := `Net ++ Name.mkSimple s!"c{task}_{n}_{w}"
+    let db := mkConst (pre.str "db")
+    let pieceName := pre.str s!"piece_{lo}_{hi}"
+    let checkedName := pre.str s!"checked_{lo}_{hi}"
+    define pieceName (mkConst ``Rup.Db) (dbExpr rows lo hi)
+    kernelRefl checkedName
+      (mkApp2 (mkConst ``Rup.checkTree) db (mkConst pieceName))
+      (mkConst ``Bool.true)
+    IO.eprintln s!"{task}_{n}_{w}: independently checked rows [{lo}, {hi})"
+    (← IO.getStderr).flush
+
 end Net
