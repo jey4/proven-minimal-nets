@@ -359,13 +359,17 @@ theorem subseq_mem {tab} : ∀ (ds cs : List Clause), subseq tab cs ds = true �
     ∀ c ∈ cs, c.map (back tab) ∈ ds := by
   intro ds
   induction ds with
-  | nil => intro cs h; simp [subseq] at h
+  | nil =>
+      intro cs h
+      rw [subseq_eq_legacy] at h
+      simp [subseqLegacy] at h
   | cons d ds ih =>
     intro cs h c hc
+    rw [subseq_eq_legacy] at h
     cases cs with
     | nil => simp at hc
     | cons c₀ cs =>
-      simp only [subseq] at h
+      simp only [subseqLegacy] at h
       cases hs : sameClause (c₀.map (back tab)) d with
       | true =>
         rw [hs, cond_true] at h
