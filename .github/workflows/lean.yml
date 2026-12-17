@@ -2,7 +2,7 @@ name: Lean CI
 
 on:
   push:
-    branches: ["main", "palomar/**"]
+    branches: ["main", "palomar/**", "research/comparison-expansion"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
