@@ -1,10 +1,6 @@
 module
 public import Mathlib
-public import Mathlib.Data.Int.Basic
-public import Mathlib.Tactic.Omega
 
-
-@[expose] public section
 
 namespace Net
 
