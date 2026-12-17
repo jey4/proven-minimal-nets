@@ -56,9 +56,11 @@ jobs:
           ) &
           watchdog=$!
           trap 'kill "$watchdog" 2>/dev/null || true' EXIT
-          echo "Prototype: build shared LRAT database and independently check one subtree"
-          /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Part000 2>&1 | tee kernel-check.log
-          echo "Prototype chunk check finished: $(date -u --iso-8601=seconds)"
+          echo "Generate 128 independently checked LRAT chunk modules"
+          python3 experiments/generate_lrat_chunks.py
+          echo "Kernel-check every chunk and assemble the comparator lower-bound theorem"
+          /usr/bin/time -v lake build -j 1 Net.Compare8 2>&1 | tee kernel-check.log
+          echo "Full comparator minimality theorem build finished: $(date -u --iso-8601=seconds)"
           free -h
       - name: Upload kernel-check diagnostics
         if: always()
