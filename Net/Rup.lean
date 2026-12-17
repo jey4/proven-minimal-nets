@@ -191,6 +191,16 @@ theorem subseqChunk_append (tab : Tab) (needle a b : List Clause) :
           simpa [subseqChunk, h] using (ih (c' :: cs'))
       · simpa [subseqChunk, h] using (ih (c :: cs))
 
+/-- Reference implementation retained to certify that the chunked scanner
+preserves the original subsequence semantics. -/
+def subseqLegacy (tab : Tab) : List Clause → List Clause → Bool
+  | _, [] => false
+  | [], _ :: _ => true
+  | c :: cs, d :: ds =>
+    bif sameClause (c.map (back tab)) d then
+      (match cs with | [] => true | _ :: _ => subseqLegacy tab cs ds)
+    else subseqLegacy tab (c :: cs) ds
+
 /-- Is the first list, renamed, a subsequence of the second? -/
 def subseq (tab : Tab) (needle target : List Clause) : Bool :=
   match subseqChunk tab needle target with
