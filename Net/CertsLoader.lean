@@ -298,12 +298,11 @@ private meta partial def checkTreeProof (pre : Name) (db : Expr)
   let nodeCheck := mkApp4 (mkConst ``Rup.checkNode) db (mkNatLit r.key)
     (natList r.cls) (natList r.hints)
   kernelRefl nodeName nodeCheck (mkConst ``Bool.true)
+  -- Keep the proof as an expression instead of registering a named theorem
+  -- for every internal subtree. Only the per-row checkNode facts and the final
+  -- chunk theorem need declarations; this avoids thousands of environment entries.
   let proof ← mkAppM ``Rup.checkTree_node #[mkConst nodeName, left, right]
-  let treeName := pre.str s!"treecheck_{lo}_{hi}"
-  define treeName
-    (mkEq (mkApp2 (mkConst ``Rup.checkTree) db (dbExpr rows lo hi))
-      (mkConst ``Bool.true)) proof
-  return mkConst treeName
+  return proof
 
 /-- Check one exact subtree of the full LRAT database. Every LRAT row is
 kernel-checked independently; the resulting facts are composed structurally. -/
