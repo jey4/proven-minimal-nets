@@ -53,16 +53,17 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
 
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
-  let lhsNF ← liftMetaM <| reduce lhs
+  -- Keep the original expression in the proof term. Reducing it here can
+  -- erase the checker expression and produce a proof with the wrong shape.
   addDecl <| .thmDecl
     { name, levelParams := [], type := ← mkEq lhs rhs,
-      value := ← liftMetaM <| mkEqRefl lhsNF }
+      value := ← liftMetaM <| mkEqRefl lhs }
 
 /-- Construct a kernel-checked reflexivity proof without adding a declaration
 to the environment. Useful for the many small LRAT node checks inside a chunk. -/
 private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
-  let lhsNF ← liftMetaM <| reduce lhs
-  liftMetaM <| mkEqRefl lhsNF
+  -- Preserve the checked expression; do not normalize it to Bool.true.
+  liftMetaM <| mkEqRefl lhs
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
