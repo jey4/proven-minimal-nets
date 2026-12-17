@@ -40,8 +40,6 @@ jobs:
           sudo apt-get install -y cadical
       - name: Generate comparator LRAT certificates
         run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
-      - name: Fetch Mathlib cache
-        run: lake exe cache get
       - name: Kernel-check comparator minimality theorem
         run: |
           set -o pipefail
@@ -72,6 +70,8 @@ jobs:
               echo "Kernel-checking LRAT fragment $part/$((PART_COUNT - 1))"
               /usr/bin/time -v lake build "Net.Certs.Tgt2_8_3_Part$part"
             done
+            echo "Fetch Mathlib cache only for the final network-level theorem"
+            lake exe cache get
             echo "Assembling and checking the complete comparator theorem"
             /usr/bin/time -v lake build Net.Compare8
           } 2>&1 | tee kernel-check.log
