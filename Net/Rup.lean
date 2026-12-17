@@ -160,14 +160,42 @@ def sameClause : Clause → Clause → Bool
   | x :: xs, y :: ys => Nat.beq x y && sameClause xs ys
   | _, _ => false
 
-/-- Is the first list, renamed, a subsequence of the second? -/
-def subseq (tab : Tab) : List Clause → List Clause → Bool
-  | _, [] => false
-  | [], _ :: _ => true
+/-- Scan one target block, preserving the unmatched source clauses.
+`none` means every source clause has been matched; `some remaining` means
+more target clauses are needed. An empty block never counts as a match. -/
+def subseqChunk (tab : Tab) : List Clause → List Clause → Option (List Clause)
+  | cs, [] => some cs
+  | [], _ :: _ => none
   | c :: cs, d :: ds =>
     bif sameClause (c.map (back tab)) d then
-      (match cs with | [] => true | _ :: _ => subseq tab cs ds)
-    else subseq tab (c :: cs) ds
+      (match cs with | [] => none | _ :: _ => subseqChunk tab cs ds)
+    else subseqChunk tab (c :: cs) ds
+
+/-- Processing two adjacent target blocks is equivalent to processing their
+concatenation, while carrying the unmatched source clauses between blocks. -/
+theorem subseqChunk_append (tab : Tab) (needle a b : List Clause) :
+    subseqChunk tab needle (a ++ b) =
+      (match subseqChunk tab needle a with
+       | none => none
+       | some remaining => subseqChunk tab remaining b) := by
+  induction a generalizing needle with
+  | nil => simp [subseqChunk]
+  | cons d ds ih =>
+    cases needle with
+    | nil => simp [subseqChunk]
+    | cons c cs =>
+      by_cases h : sameClause (c.map (back tab)) d
+      · cases cs with
+        | nil => simp [subseqChunk, h]
+        | cons c' cs' =>
+          simpa [subseqChunk, h] using (ih (c' :: cs'))
+      · simpa [subseqChunk, h] using (ih (c :: cs))
+
+/-- Is the first list, renamed, a subsequence of the second? -/
+def subseq (tab : Tab) (needle target : List Clause) : Bool :=
+  match subseqChunk tab needle target with
+  | none => true
+  | some _ => false
 
 /-! ### Soundness -/
 
