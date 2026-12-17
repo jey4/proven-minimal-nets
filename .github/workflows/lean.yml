@@ -40,7 +40,10 @@ jobs:
           set -o pipefail
           echo "Kernel check started: $(date -u --iso-8601=seconds)"
           free -h
-          /usr/bin/time -v lake build Net.Compare8 2>&1 | tee kernel-check.log
+          echo "Phase 1: kernel-check LRAT certificate module"
+          /usr/bin/time -v lake build Net.Certs.Tgt2_8_3 2>&1 | tee kernel-check-certificate.log
+          echo "Phase 2: kernel-check minimality theorem"
+          /usr/bin/time -v lake build Net.Compare8 2>&1 | tee -a kernel-check-certificate.log
           echo "Kernel check finished: $(date -u --iso-8601=seconds)"
           free -h
       - name: Upload kernel-check diagnostics
