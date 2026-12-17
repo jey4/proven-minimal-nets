@@ -2,7 +2,7 @@
 """Generate process-isolated Lean modules matching the actual gt2_8_3 LRAT certificate."""
 from pathlib import Path
 
-LIMIT = 128
+LIMIT = 64
 OUT = Path("Net/Certs")
 TASK, N, W = "gt2", 8, 3
 CERT = Path("certs") / f"{TASK}_{N}_{W}.txt"
