@@ -43,7 +43,7 @@ private structure Row where
   deriving Inhabited
 
 /-- Largest number of database nodes checked by a single theorem. -/
-private meta def chunk : Nat := 100
+private meta def chunk : Nat := 25
 
 private meta def natList (l : List Nat) : Expr := toExpr l
 
@@ -94,7 +94,13 @@ private meta partial def glue (pre : Name) (db : Expr) (rows : Array Row) (lo hi
   if hi - lo ≤ chunk then
     let t := mkConst (pre.str s!"piece_{lo}")
     let thm := pre.str s!"checked_{lo}"
+    if (lo / chunk) % 20 == 0 then
+      IO.eprintln s!"{pre}: checking certificate rows [{lo}, {hi})"
+      (← IO.getStderr).flush
     kernelRefl thm (mkApp2 (mkConst ``Rup.checkTree) db t) tru
+    if (lo / chunk) % 20 == 0 then
+      IO.eprintln s!"{pre}: checked certificate rows [{lo}, {hi})"
+      (← IO.getStderr).flush
     return mkConst thm
   let m := (lo + hi) / 2
   let r := rows[m]!
