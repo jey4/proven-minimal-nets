@@ -303,4 +303,61 @@ elab "check_certificate_chunk_task " task:ident n:num w:num lo:num hi:num : comm
     IO.eprintln s!"{task}_{n}_{w}: independently checked rows [{lo}, {hi})"
     (← IO.getStderr).flush
 
+/-! ### Assemble independently checked LRAT chunks
+
+Every leaf theorem is imported from a separate Lean module/process.  This command
+checks only the separator nodes and combines the imported leaf proofs.
+-/
+
+private meta partial def assembleChunkProof (pre : Name) (db : Expr)
+    (rows : Array Row) (limit lo hi : Nat) : TermElabM Expr := do
+  if hi - lo <= limit then
+    return mkConst (pre.str s!"checked_{lo}_{hi}")
+  let m := (lo + hi) / 2
+  let r := rows[m]!
+  let hl ← assembleChunkProof pre db rows limit lo m
+  let hr ← assembleChunkProof pre db rows limit (m + 1) hi
+  let nodeThm := pre.str s!"assembled_node_{m}"
+  let nodeCheck := mkApp4 (mkConst ``Rup.checkNode) db (mkNatLit r.key)
+    (natList r.cls) (natList r.hints)
+  kernelRefl nodeThm nodeCheck (mkConst ``Bool.true)
+  mkAppM ``Rup.checkTree_node #[mkConst nodeThm, hl, hr]
+
+/-- Combine independently checked leaves into the full UNSAT theorem.
+The corresponding data module and every generated PartNNN module must be imported first. -/
+elab "assemble_certificate_task " task:ident n:num w:num limit:num : command => do
+  let task := task.getId
+  let n := n.getNat
+  let w := w.getNat
+  let limit := limit.getNat
+  let root := (System.FilePath.mk (← getFileName)).parent.getD "." / ".." / ".."
+  let (rows, tab) ←
+    load (root / "certs" / s!"{task}_{n}_{w}.txt") (root / "cnf" / s!"{task}_{n}_{w}.map")
+  let some empty := rows.find? (·.cls.isEmpty) | throwError "no empty clause"
+  liftTermElabM do
+    let pre := `Net ++ Name.mkSimple s!"c{task}_{n}_{w}"
+    let db := mkConst (pre.str "db")
+    let tb := mkConst (pre.str "tab")
+    let hcheck ← assembleChunkProof pre db rows limit 0 rows.size
+    let cnf := mkApp3 (mkConst ``encode) (mkNatLit n) (mkNatLit w)
+      (taskExpr task (mkNatLit n))
+    let origs := mkApp2 (mkConst ``Rup.Db.origs) db
+      (← mkListLit (mkConst ``Rup.Clause) [])
+    kernelRefl (pre.str "orig") (mkApp3 (mkConst ``Rup.subseq) tb origs cnf)
+      (mkConst ``Bool.true)
+    let get := mkApp2 (mkConst ``Rup.Db.get) db (mkNatLit empty.key)
+    kernelRefl (pre.str "empty") get
+      (← mkAppM ``Option.some #[← mkListLit (mkConst ``Nat) []])
+    let pf ← mkAppM ``Rup.unsat
+      #[hcheck, mkConst (pre.str "orig"), mkConst (pre.str "empty")]
+    let p := toExpr (n, w)
+    let fExpr ← withLocalDecl `n .default (mkConst ``Nat) fun nFV =>
+      withLocalDecl `x .default (mkConst ``Nat) fun xFV =>
+        mkLambdaFVars #[nFV, xFV] (mkApp (taskExpr task nFV) xFV)
+    addDecl <| .thmDecl
+      { name := pre.str "unsat", levelParams := [],
+        type := mkApp2 (mkConst ``UnsatFor) fExpr p, value := pf }
+    IO.eprintln s!"{task}_{n}_{w}: assembled and kernel-checked full UNSAT theorem"
+    (← IO.getStderr).flush
+
 end Net
