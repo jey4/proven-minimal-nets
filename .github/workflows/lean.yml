@@ -59,7 +59,17 @@ jobs:
           echo "Generate 128 independently checked LRAT chunk modules"
           python3 experiments/generate_lrat_chunks.py
           echo "Kernel-check every chunk and assemble the comparator lower-bound theorem"
-          /usr/bin/time -v lake build --jobs=1 Net.Compare8 2>&1 | tee kernel-check.log
+          # Build the certificate fragments one at a time. This Lake version has no
+          # --jobs flag; separate invocations enforce serial compilation and cap peak RSS.
+          {
+            /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Data
+            for part in $(seq -w 0 127); do
+              echo "Kernel-checking LRAT fragment $part/127"
+              /usr/bin/time -v lake build "Net.Certs.Tgt2_8_3_Part$part"
+            done
+            echo "Assembling and checking the complete comparator theorem"
+            /usr/bin/time -v lake build Net.Compare8
+          } 2>&1 | tee kernel-check.log
           echo "Full comparator minimality theorem build finished: $(date -u --iso-8601=seconds)"
           free -h
       - name: Upload kernel-check diagnostics
