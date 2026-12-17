@@ -53,10 +53,9 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
 
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
-  let lhsNF ← liftMetaM <| reduce lhs
   addDecl <| .thmDecl
     { name, levelParams := [], type := ← mkEq lhs rhs,
-      value := ← liftMetaM <| mkEqRefl lhsNF }
+      value := ← liftMetaM <| mkEqRefl rhs }
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
