@@ -29,7 +29,7 @@ jobs:
       - name: Generate comparator LRAT certificates
         run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
       - name: Kernel-check comparator minimality theorem
-        run: lake -Kjobs=1 build Net.Compare
+        run: lake -Kjobs=1 build Net.Compare8
 
   palomar-preflight:
     needs: build
