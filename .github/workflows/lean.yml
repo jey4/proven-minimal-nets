@@ -8,9 +8,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Isolate each commit: an orphaned runner from an older SHA must not block
-  # validation of the latest fix. Duplicate runs for the same commit still serialize.
-  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+  # Keep one active validation per workflow and branch; a new push replaces stale runs.
+  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
