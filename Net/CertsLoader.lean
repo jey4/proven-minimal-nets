@@ -49,7 +49,7 @@ private meta def natList (l : List Nat) : Expr := toExpr l
 
 private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
   addDecl <| .defnDecl
-    { name, levelParams := [], type, value, hints := .regular 1, safety := .safe }
+    { name, levelParams := [], type, value, hints := .abbrev, safety := .safe }
 
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
