@@ -333,7 +333,7 @@ elab "check_certificate_chunk_task " task:ident n:num w:num lo:num hi:num : comm
     let db := dbExpr rows 0 rows.size
     let checkedName := pre.str s!"checked_{lo}_{hi}"
     let proof ← checkTreeProof pre db rows lo hi
-    let expected := mkApp2 (mkConst ``Rup.checkTree) (mkConst (pre.str "db")) (dbExpr rows lo hi)
+    let expected := mkApp2 (mkConst ``Rup.checkTree) db (dbExpr rows lo hi)
     let proofType ← inferType proof
     let theoremType ← mkEq expected (mkConst ``Bool.true)
     addDecl <| .thmDecl
@@ -374,7 +374,10 @@ elab "assemble_certificate_task " task:ident n:num w:num limit:num : command => 
   let some empty := rows.find? (·.cls.isEmpty) | throwError "no empty clause"
   liftTermElabM do
     let pre := `Net ++ Name.mkSimple s!"c{task}_{n}_{w}"
-    let db := mkConst (pre.str "db")
+    -- Use the same literal database expression as the independently checked chunk theorems.
+    -- Mixing this expression with the named `db` abbreviation makes kernel conversion
+    -- depend on unfolding a very large tree at the theorem boundary.
+    let db := dbExpr rows 0 rows.size
     let tb := mkConst (pre.str "tab")
     let hcheck ← assembleChunkProof pre db rows limit 0 rows.size
     let cnf := mkApp3 (mkConst ``encode) (mkNatLit n) (mkNatLit w)
