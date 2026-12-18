@@ -333,8 +333,7 @@ elab "check_certificate_chunk_task " task:ident n:num w:num lo:num hi:num : comm
     let db := dbExpr rows 0 rows.size
     let checkedName := pre.str s!"checked_{lo}_{hi}"
     let proof ← checkTreeProof pre db rows lo hi
-    let expected := mkApp2 (mkConst ``Rup.checkTree)
-      (mkConst (pre.str "db")) (dbExpr rows lo hi)
+    let expected := mkApp2 (mkConst ``Rup.checkTree) db (dbExpr rows lo hi)
     let proofType ← inferType proof
     let theoremType ← mkEq expected (mkConst ``Bool.true)
     addDecl <| .thmDecl
