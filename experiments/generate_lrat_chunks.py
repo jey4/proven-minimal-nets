@@ -54,6 +54,7 @@ public import Net.Certs.Tgt2_8_3_Data
 
 namespace Net
 set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 5000000 in
 assemble_certificate_task gt2 8 3 {LIMIT}
 end Net
 """
