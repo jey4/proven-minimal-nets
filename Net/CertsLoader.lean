@@ -60,7 +60,7 @@ private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := d
   let value ← liftMetaM <| mkEqRefl lhsNF
   addDecl <| .thmDecl
     { name, levelParams := [], type := ty,
-      value := mkExpectedTypeHint value ty }
+      value := ← liftMetaM <| mkExpectedTypeHint value ty }
 
 /-- Construct a kernel-checked reflexivity proof without adding a declaration
 to the environment. Useful for the many small LRAT node checks inside a chunk. -/
@@ -69,7 +69,7 @@ private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
   let lhsNF ← liftMetaM <| reduce lhs
   let target ← mkEq lhs (mkConst ``Bool.true)
   let proof ← liftMetaM <| mkEqRefl lhsNF
-  pure <| mkExpectedTypeHint proof target
+  liftMetaM <| mkExpectedTypeHint proof target
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
