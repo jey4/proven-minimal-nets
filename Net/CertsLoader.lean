@@ -55,7 +55,7 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
   -- Reduce only to build the reflexivity term, then retain the intended
   -- theorem type as an expected-type hint. The kernel checks the conversion.
-  let lhsNF ← liftMetaM <| reduce lhs
+  let lhsNF ← liftMetaM <| withTransparency .all <| reduce lhs
   let ty ← mkEq lhs rhs
   let value ← liftMetaM <| mkEqRefl lhsNF
   addDecl <| .thmDecl
@@ -66,7 +66,7 @@ private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := d
 to the environment. Useful for the many small LRAT node checks inside a chunk. -/
 private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
   -- Normalize the computation, but hint the proof with the unreduced target.
-  let lhsNF ← liftMetaM <| reduce lhs
+  let lhsNF ← liftMetaM <| withTransparency .all <| reduce lhs
   let target ← mkEq lhs (mkConst ``Bool.true)
   let proof ← liftMetaM <| mkEqRefl lhsNF
   liftMetaM <| mkExpectedTypeHint proof target
