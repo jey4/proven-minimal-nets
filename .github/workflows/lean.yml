@@ -67,8 +67,13 @@ jobs:
           {
             /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Data
             for part in $(seq -w 0 $((PART_COUNT - 1))); do
-              echo "Kernel-checking LRAT fragment $part/$((PART_COUNT - 1))"
-              /usr/bin/time -v lake build "Net.Certs.Tgt2_8_3_Part$part"
+              echo "[$(date -u --iso-8601=seconds)] Kernel-checking LRAT fragment $part/$((PART_COUNT - 1))"
+              # A single pathological fragment must not consume the entire six-hour job.
+              # Previously observed fragments completed in seconds; eight minutes leaves
+              # substantial headroom while making a genuine stall fail with a useful log.
+              timeout --signal=TERM --kill-after=30s 8m /usr/bin/time -v \
+                lake build "Net.Certs.Tgt2_8_3_Part$part"
+              echo "[$(date -u --iso-8601=seconds)] Completed LRAT fragment $part"
             done
             echo "Fetch Mathlib cache only for the final network-level theorem"
             lake exe cache get
