@@ -43,7 +43,7 @@ jobs:
       - name: Kernel-check comparator minimality theorem
         timeout-minutes: 300
         run: |
-          set -o pipefail
+          set -euo pipefail
           echo "Kernel check started: $(date -u --iso-8601=seconds)"
           free -h
           # Keep a heartbeat so an externally terminated runner leaves resource
@@ -61,6 +61,14 @@ jobs:
           echo "Generate independently checked LRAT chunk modules from the actual certificate row count"
           python3 experiments/generate_lrat_chunks.py
           PART_COUNT=$(find Net/Certs -maxdepth 1 -name 'Tgt2_8_3_Part*.lean' | wc -l)
+          if [[ "$PART_COUNT" -eq 0 ]]; then
+            echo "::error::LRAT chunk generator produced no fragment modules"
+            exit 1
+          fi
+          if [[ ! -s Net/Certs/Tgt2_8_3_Data.lean || ! -s Net/Certs/Tgt2_8_3_Assemble.lean ]]; then
+            echo "::error::LRAT data or assembly module is missing"
+            exit 1
+          fi
           echo "Generated $PART_COUNT LRAT fragments"
           echo "Kernel-check every chunk and assemble the comparator lower-bound theorem"
           # Build the certificate fragments one at a time. This Lake version has no
