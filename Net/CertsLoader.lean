@@ -53,17 +53,23 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
 
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
-  -- Keep the original expression in the proof term. Reducing it here can
-  -- erase the checker expression and produce a proof with the wrong shape.
+  -- Reduce only to build the reflexivity term, then retain the intended
+  -- theorem type as an expected-type hint. The kernel checks the conversion.
+  let lhsNF ← liftMetaM <| reduce lhs
+  let ty ← mkEq lhs rhs
+  let value ← liftMetaM <| mkEqRefl lhsNF
   addDecl <| .thmDecl
-    { name, levelParams := [], type := ← mkEq lhs rhs,
-      value := ← liftMetaM <| mkEqRefl lhs }
+    { name, levelParams := [], type := ty,
+      value := mkExpectedTypeHint value ty }
 
 /-- Construct a kernel-checked reflexivity proof without adding a declaration
 to the environment. Useful for the many small LRAT node checks inside a chunk. -/
 private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
-  -- Preserve the checked expression; do not normalize it to Bool.true.
-  liftMetaM <| mkEqRefl lhs
+  -- Normalize the computation, but hint the proof with the unreduced target.
+  let lhsNF ← liftMetaM <| reduce lhs
+  let target ← mkEq lhs (mkConst ``Bool.true)
+  let proof ← liftMetaM <| mkEqRefl lhsNF
+  pure <| mkExpectedTypeHint proof target
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
