@@ -53,8 +53,13 @@ public import Net.Certs.Tgt2_8_3_Data
 @[expose] public section
 
 namespace Net
+-- The fragments already kernel-check every LRAT leaf. The remaining separator
+-- checks and theorem assembly are a single deterministic kernel conversion.
+-- Disable the heartbeat ceiling here: the previous 200k limit failed at the
+-- final theorem boundary, and a 5M ceiling still makes the result depend on
+-- the size of this generated certificate rather than kernel soundness.
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 5000000 in
+set_option maxHeartbeats 0 in
 assemble_certificate_task gt2 8 3 {LIMIT}
 end Net
 """
