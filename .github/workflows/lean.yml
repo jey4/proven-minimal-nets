@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Serialize CI per branch; a new commit cancels stale work on that branch.
-  # Use the PR head branch when running for pull_request events.
-  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.head_ref || github.ref_name }}
+  # Isolate each commit: an orphaned runner from an older SHA must not block
+  # validation of the latest fix. Duplicate runs for the same commit still serialize.
+  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -41,6 +41,7 @@ jobs:
       - name: Generate comparator LRAT certificates
         run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
       - name: Kernel-check comparator minimality theorem
+        timeout-minutes: 300
         run: |
           set -o pipefail
           echo "Kernel check started: $(date -u --iso-8601=seconds)"
