@@ -327,10 +327,12 @@ elab "check_certificate_chunk_task " task:ident n:num w:num lo:num hi:num : comm
     throwError "invalid certificate chunk interval [{lo}, {hi}) for {rows.size} rows"
   liftTermElabM do
     let pre := `Net ++ Name.mkSimple s!"c{task}_{n}_{w}"
-    -- Inline the certificate database into every checked node. Referencing the
-    -- named database abbreviation left large Db.get reductions stuck behind
-    -- Option.rec in kernel conversion on CI.
-    let db := dbExpr rows 0 rows.size
+    -- Reuse the single database declaration emitted by the data module.
+    -- Inlining the full 27k-row tree into every Part multiplies the elaborated
+    -- expression/context by the number of checked nodes and causes enormous
+    -- memory pressure. A shared constant keeps the database represented once
+    -- in the environment; only the small checked subtree is local to this Part.
+    let db := mkConst (pre.str "db")
     let checkedName := pre.str s!"checked_{lo}_{hi}"
     let proof ← checkTreeProof pre db rows lo hi
     let expected := mkApp2 (mkConst ``Rup.checkTree) db (dbExpr rows lo hi)
