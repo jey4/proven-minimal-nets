@@ -53,11 +53,12 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
 
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
-  -- Reduce only to build the reflexivity term, then retain the intended
-  -- theorem type as an expected-type hint. The kernel checks the conversion.
-  let lhsNF ← liftMetaM <| withTransparency .all <| reduce lhs
+  -- Keep the original lhs in Eq.refl. Meta.reduce is only weak-head reduction:
+  -- using its result here can leave nested db.get/propagate computations stuck,
+  -- producing an equality lhsNF = lhsNF instead of the required lhs = rhs.
+  -- The kernel performs the full definitional-equality check against rhs.
   let ty ← mkEq lhs rhs
-  let value ← liftMetaM <| mkEqRefl lhsNF
+  let value ← liftMetaM <| mkEqRefl lhs
   addDecl <| .thmDecl
     { name, levelParams := [], type := ty,
       value := ← liftMetaM <| mkExpectedTypeHint value ty }
@@ -65,10 +66,10 @@ private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := d
 /-- Construct a kernel-checked reflexivity proof without adding a declaration
 to the environment. Useful for the many small LRAT node checks inside a chunk. -/
 private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
-  -- Normalize the computation, but hint the proof with the unreduced target.
-  let lhsNF ← liftMetaM <| withTransparency .all <| reduce lhs
+  -- Preserve lhs: Meta.reduce only computes weak-head normal form and may leave
+  -- nested certificate lookups unevaluated. Let the kernel check lhs = true.
   let target ← mkEq lhs (mkConst ``Bool.true)
-  let proof ← liftMetaM <| mkEqRefl lhsNF
+  let proof ← liftMetaM <| mkEqRefl lhs
   liftMetaM <| mkExpectedTypeHint proof target
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
