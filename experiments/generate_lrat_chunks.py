@@ -40,7 +40,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 # Put the certificate digest in the Lean source so every regenerated database
 # necessarily invalidates the cached Data.olean.
 cert_sha256 = hashlib.sha256(CERT.read_bytes()).hexdigest()
-data_content = f\"\"\"module
+data_content = f"""module
 -- Certificate SHA-256: {cert_sha256}
 public import Net.CertsLoader
 
@@ -50,7 +50,7 @@ namespace Net
 set_option maxRecDepth 1000000 in
 load_certificate_data_task gt2 8 3
 end Net
-\"\"\"
+"""
 (OUT / "Tgt2_8_3_Data.lean").write_text(data_content)
 
 for i, (lo, hi) in enumerate(ranges):
