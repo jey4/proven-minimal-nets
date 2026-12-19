@@ -376,10 +376,10 @@ elab "assemble_certificate_task " task:ident n:num w:num limit:num : command => 
   let some empty := rows.find? (·.cls.isEmpty) | throwError "no empty clause"
   liftTermElabM do
     let pre := `Net ++ Name.mkSimple s!"c{task}_{n}_{w}"
-    -- Use the same literal database expression as the independently checked chunk theorems.
-    -- Mixing this expression with the named `db` abbreviation makes kernel conversion
-    -- depend on unfolding a very large tree at the theorem boundary.
-    let db := dbExpr rows 0 rows.size
+    -- Keep the assembled theorem on the same shared database constant as
+    -- every independently checked Part. Reconstructing the 27k-row tree here
+    -- would duplicate it once per separator node in the final proof expression.
+    let db := mkConst (pre.str "db")
     let tb := mkConst (pre.str "tab")
     let hcheck ← assembleChunkProof pre db rows limit 0 rows.size
     let cnf := mkApp3 (mkConst ``encode) (mkNatLit n) (mkNatLit w)
