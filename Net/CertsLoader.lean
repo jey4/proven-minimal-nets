@@ -305,18 +305,22 @@ private meta partial def checkTreeProof (pre : Name) (db : Expr)
     return mkConst name
   let m := (lo + hi) / 2
   let r := rows[m]!
+  let leftTree := dbExpr rows lo m
+  let rightTree := dbExpr rows (m + 1) hi
   let left ← checkTreeProof pre db rows lo m
   let right ← checkTreeProof pre db rows (m + 1) hi
   let nodeCheck := mkApp4 (mkConst ``Rup.checkNode) db (mkNatLit r.key)
     (natList r.cls) (natList r.hints)
-  -- Give every node check an explicit theorem declaration with its exact
-  -- expected type. A proof-expression type hint is not strong enough here:
-  -- after sharing the database as a constant, inferred intermediate types
-  -- can fail to align at the application of checkTree_node.
   let nodeName := pre.str s!"chunk_node_{lo}_{hi}"
   kernelRefl nodeName nodeCheck (mkConst ``Bool.true)
-  mkAppM ``Rup.checkTree_node #[mkConst nodeName, left, right]
-
+  -- Apply checkTree_node with all implicit parameters supplied explicitly.
+  -- Inferring its dependent tree arguments from large proof types caused Lean
+  -- to unfold the shared database while unifying the node-check theorem.
+  let node := mkApp5 (mkConst ``Rup.Db.node) (mkNatLit r.key) (natList r.cls)
+    (natList r.hints) leftTree rightTree
+  return mkAppN (mkConst ``Rup.checkTree_node)
+    #[db, mkNatLit r.key, natList r.cls, natList r.hints, leftTree, rightTree,
+      mkConst nodeName, left, right]
 /-- Check one exact subtree of the full LRAT database. Every LRAT row is
 kernel-checked independently; the resulting facts are composed structurally. -/
 elab "check_certificate_chunk_task " task:ident n:num w:num lo:num hi:num : command => do
@@ -360,13 +364,18 @@ private meta partial def assembleChunkProof (pre : Name) (db : Expr)
     return mkConst (pre.str s!"checked_{lo}_{hi}")
   let m := (lo + hi) / 2
   let r := rows[m]!
+  let leftTree := dbExpr rows lo m
+  let rightTree := dbExpr rows (m + 1) hi
   let hl ← assembleChunkProof pre db rows limit lo m
   let hr ← assembleChunkProof pre db rows limit (m + 1) hi
   let nodeThm := pre.str s!"assembled_node_{m}"
   let nodeCheck := mkApp4 (mkConst ``Rup.checkNode) db (mkNatLit r.key)
     (natList r.cls) (natList r.hints)
   kernelRefl nodeThm nodeCheck (mkConst ``Bool.true)
-  mkAppM ``Rup.checkTree_node #[mkConst nodeThm, hl, hr]
+  -- As above, avoid dependent-argument synthesis over the full certificate.
+  mkAppN (mkConst ``Rup.checkTree_node)
+    #[db, mkNatLit r.key, natList r.cls, natList r.hints, leftTree, rightTree,
+      mkConst nodeThm, hl, hr]
 
 /-- Combine independently checked leaves into the full UNSAT theorem.
 The corresponding data module and every generated PartNNN module must be imported first. -/
