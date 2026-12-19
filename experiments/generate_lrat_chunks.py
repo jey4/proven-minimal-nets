@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate process-isolated Lean modules matching the actual gt2_8_3 LRAT certificate."""
 from pathlib import Path
+import hashlib
 
 # Keep each independently compiled expression bounded. The full LRAT database
 # is now shared through one declaration in the data module, not duplicated
@@ -32,6 +33,25 @@ if row_count == 0:
 
 ranges = list(leaves(0, row_count))
 OUT.mkdir(parents=True, exist_ok=True)
+
+# The Data module executes a meta command that reads the certificate at
+# elaboration time. Lake does not track that external file as a dependency,
+# so a restored .olean can otherwise embed a database from an older LRAT run.
+# Put the certificate digest in the Lean source so every regenerated database
+# necessarily invalidates the cached Data.olean.
+cert_sha256 = hashlib.sha256(CERT.read_bytes()).hexdigest()
+data_content = f\"\"\"module
+-- Certificate SHA-256: {cert_sha256}
+public import Net.CertsLoader
+
+@[expose] public section
+
+namespace Net
+set_option maxRecDepth 1000000 in
+load_certificate_data_task gt2 8 3
+end Net
+\"\"\"
+(OUT / "Tgt2_8_3_Data.lean").write_text(data_content)
 
 for i, (lo, hi) in enumerate(ranges):
     name = f"Tgt2_8_3_Part{i:03d}"
