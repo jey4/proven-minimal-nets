@@ -3,17 +3,26 @@
 from pathlib import Path
 
 LIMIT = 64
+# The previous CI run stopped while checking this leaf interval. Split that
+# interval down to individual LRAT rows so a costly node cannot hide inside a
+# large batch; all other intervals retain the normal 64-row batching.
+DIAGNOSTIC_WINDOW = (18069, 18122)
+DIAGNOSTIC_LIMIT = 1
 OUT = Path("Net/Certs")
 TASK, N, W = "gt2", 8, 3
 CERT = Path("certs") / f"{TASK}_{N}_{W}.txt"
 
+
 def leaves(lo: int, hi: int):
-    if hi - lo <= LIMIT:
+    intersects_diagnostic = lo < DIAGNOSTIC_WINDOW[1] and hi > DIAGNOSTIC_WINDOW[0]
+    limit = DIAGNOSTIC_LIMIT if intersects_diagnostic else LIMIT
+    if hi - lo <= limit:
         yield lo, hi
         return
     mid = (lo + hi) // 2
     yield from leaves(lo, mid)
     yield from leaves(mid + 1, hi)
+
 
 # Count parsed LRAT rows from the certificate produced in this same CI run.
 # Never hard-code this: CaDiCaL output can change between certificate generations.
@@ -52,7 +61,6 @@ public import Net.Certs.Tgt2_8_3_Data
 
 @[expose] public section
 
-namespace Net
 -- The fragments already kernel-check every LRAT leaf. The remaining separator
 -- checks and theorem assembly are a single deterministic kernel conversion.
 -- Disable the heartbeat ceiling here: the previous 200k limit failed at the
@@ -66,5 +74,10 @@ end Net
 (OUT / "Tgt2_8_3_Assemble.lean").write_text(assembly)
 print(
     f"Generated {len(ranges)} independent LRAT chunk modules "
-    f"for {row_count} certificate rows (limit {LIMIT})."
+    f"for {row_count} certificate rows (limit {LIMIT}; "
+    f"diagnostic rows {DIAGNOSTIC_WINDOW[0]}..{DIAGNOSTIC_WINDOW[1]-1} "
+    f"split to {DIAGNOSTIC_LIMIT})."
 )
+for i, (lo, hi) in enumerate(ranges):
+    if lo < DIAGNOSTIC_WINDOW[1] and hi > DIAGNOSTIC_WINDOW[0]:
+        print(f"diagnostic Part{i:03d}: rows [{lo}, {hi})")
