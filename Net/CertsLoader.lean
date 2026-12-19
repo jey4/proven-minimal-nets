@@ -299,18 +299,23 @@ multi-row checkTree expression in one kernel conversion. -/
 private meta partial def checkTreeProof (pre : Name) (db : Expr)
     (rows : Array Row) (lo hi : Nat) : TermElabM Expr := do
   if lo >= hi then
-    return ← kernelReflProof
-      (mkApp2 (mkConst ``Rup.checkTree) db (mkConst ``Rup.Db.nil))
+    let name := pre.str s!"chunk_nil_{lo}_{hi}"
+    kernelRefl name (mkApp2 (mkConst ``Rup.checkTree) db (mkConst ``Rup.Db.nil))
+      (mkConst ``Bool.true)
+    return mkConst name
   let m := (lo + hi) / 2
   let r := rows[m]!
   let left ← checkTreeProof pre db rows lo m
   let right ← checkTreeProof pre db rows (m + 1) hi
   let nodeCheck := mkApp4 (mkConst ``Rup.checkNode) db (mkNatLit r.key)
     (natList r.cls) (natList r.hints)
-  let nodeProof ← kernelReflProof nodeCheck
-  -- Compose the node and subtree facts directly as proof expressions. No
-  -- temporary theorem declarations are added for internal nodes or leaves.
-  mkAppM ``Rup.checkTree_node #[nodeProof, left, right]
+  -- Give every node check an explicit theorem declaration with its exact
+  -- expected type. A proof-expression type hint is not strong enough here:
+  -- after sharing the database as a constant, inferred intermediate types
+  -- can fail to align at the application of checkTree_node.
+  let nodeName := pre.str s!"chunk_node_{lo}_{hi}"
+  kernelRefl nodeName nodeCheck (mkConst ``Bool.true)
+  mkAppM ``Rup.checkTree_node #[mkConst nodeName, left, right]
 
 /-- Check one exact subtree of the full LRAT database. Every LRAT row is
 kernel-checked independently; the resulting facts are composed structurally. -/
