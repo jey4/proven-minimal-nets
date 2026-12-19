@@ -2,21 +2,17 @@
 """Generate process-isolated Lean modules matching the actual gt2_8_3 LRAT certificate."""
 from pathlib import Path
 
+# Keep each independently compiled expression bounded. The full LRAT database
+# is now shared through one declaration in the data module, not duplicated
+# into every fragment.
 LIMIT = 64
-# The previous CI run stopped while checking this leaf interval. Split that
-# interval down to individual LRAT rows so a costly node cannot hide inside a
-# large batch; all other intervals retain the normal 64-row batching.
-DIAGNOSTIC_WINDOW = (18069, 18122)
-DIAGNOSTIC_LIMIT = 1
 OUT = Path("Net/Certs")
 TASK, N, W = "gt2", 8, 3
 CERT = Path("certs") / f"{TASK}_{N}_{W}.txt"
 
 
 def leaves(lo: int, hi: int):
-    intersects_diagnostic = lo < DIAGNOSTIC_WINDOW[1] and hi > DIAGNOSTIC_WINDOW[0]
-    limit = DIAGNOSTIC_LIMIT if intersects_diagnostic else LIMIT
-    if hi - lo <= limit:
+    if hi - lo <= LIMIT:
         yield lo, hi
         return
     mid = (lo + hi) // 2
@@ -74,10 +70,5 @@ end Net
 (OUT / "Tgt2_8_3_Assemble.lean").write_text(assembly)
 print(
     f"Generated {len(ranges)} independent LRAT chunk modules "
-    f"for {row_count} certificate rows (limit {LIMIT}; "
-    f"diagnostic rows {DIAGNOSTIC_WINDOW[0]}..{DIAGNOSTIC_WINDOW[1]-1} "
-    f"split to {DIAGNOSTIC_LIMIT})."
+    f"for {row_count} certificate rows (max leaf size {LIMIT})."
 )
-for i, (lo, hi) in enumerate(ranges):
-    if lo < DIAGNOSTIC_WINDOW[1] and hi > DIAGNOSTIC_WINDOW[0]:
-        print(f"diagnostic Part{i:03d}: rows [{lo}, {hi})")
