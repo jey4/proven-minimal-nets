@@ -76,6 +76,8 @@ jobs:
           # --jobs flag; separate invocations enforce serial compilation and cap peak RSS.
           {
             /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Data
+            echo "Probe imported shared DB reduction before chunk checking"
+            /usr/bin/time -v lake build Net.Certs.DbProbe
             for part in $(seq -w 0 $((PART_COUNT - 1))); do
               echo "[$(date -u --iso-8601=seconds)] Kernel-checking LRAT fragment $part/$((PART_COUNT - 1))"
               # A single pathological fragment must not consume the entire six-hour job.
