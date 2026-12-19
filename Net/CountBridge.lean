@@ -1,3 +1,4 @@
+module
 /-
 Bridges the `Finset.sum` used by `Network.eval` (`Core.lean`) with the `List.countP` used by the
 Mathlib-free boolean task definitions in `Encode.lean` (`parity`, `majority`, ...): the number of
@@ -5,9 +6,12 @@ set bits among the low `n` bits of `x`, computed either way, agree. This is the 
 needed for general-`n` (not just concrete n = 3,4,5) existence proofs: it lets a sum over hidden
 activations (`Finset.sum`) be rewritten as a bit count (`List.countP`), or vice versa.
 -/
-import Mathlib
-import Net.Core
-import Net.Encode
+public import Mathlib
+public import Net.Core
+public import Net.Encode
+
+
+@[expose] public section
 
 namespace Net
 

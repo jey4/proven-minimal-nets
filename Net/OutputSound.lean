@@ -1,12 +1,16 @@
+module
 /-
 Connects the output neuron's real weighted sum to the counter encoding, via the AND-gate
 variables `U(j,x) = po(j) ∧ a(j,x)` and `V(j,x) = qo(j) ∧ a(j,x)`. Mirrors `HiddenSound.lean`,
 but specializes `GenCount` to `vid 7`/`vid 8` over the full index list `range w` (every hidden
 unit contributes, unconditionally — unlike the hidden case's active-input filter).
 -/
-import Net.GenCount
-import Net.Idx
-import Net.Core
+public import Net.GenCount
+public import Net.Idx
+public import Net.Core
+
+
+@[expose] public section
 
 namespace Net
 

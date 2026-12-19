@@ -1,0 +1,115 @@
+name: Lean CI
+
+on:
+  push:
+    branches: ["main", "palomar/**", "research/comparison-expansion"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  # Keep one active validation per workflow and branch; a new push replaces stale runs.
+  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Restore Lake build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .lake/build
+            .lake/packages/*/.lake/build
+          key: lean-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+      - name: Build CNF exporter
+        timeout-minutes: 15
+        run: lake build export
+      - name: Export original comparator CNFs
+        run: lake exe export gt2 8 1 2 3
+      - name: Install CaDiCaL for proof certificates
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cadical
+      - name: Generate comparator LRAT certificates
+        run: python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
+      - name: Kernel-check comparator minimality theorem
+        timeout-minutes: 300
+        run: |
+          set -euo pipefail
+          echo "Kernel check started: $(date -u --iso-8601=seconds)"
+          free -h
+          # Keep a heartbeat so an externally terminated runner leaves resource
+          # evidence immediately before shutdown, not just the last Lean target.
+          (
+            while true; do
+              echo "RESOURCE SNAPSHOT $(date -u --iso-8601=seconds)"
+              free -h
+              ps -eo pid,ppid,rss,vsz,%mem,etime,stat,comm --sort=-rss | head -n 15
+              sleep 30
+            done
+          ) &
+          watchdog=$!
+          trap 'kill "$watchdog" 2>/dev/null || true' EXIT
+          echo "Generate independently checked LRAT chunk modules from the actual certificate row count"
+          python3 experiments/generate_lrat_chunks.py
+          PART_COUNT=$(find Net/Certs -maxdepth 1 -name 'Tgt2_8_3_Part*.lean' | wc -l)
+          if [[ "$PART_COUNT" -eq 0 ]]; then
+            echo "::error::LRAT chunk generator produced no fragment modules"
+            exit 1
+          fi
+          if [[ ! -s Net/Certs/Tgt2_8_3_Data.lean || ! -s Net/Certs/Tgt2_8_3_Assemble.lean ]]; then
+            echo "::error::LRAT data or assembly module is missing"
+            exit 1
+          fi
+          echo "Generated $PART_COUNT LRAT fragments"
+          echo "Kernel-check every chunk and assemble the comparator lower-bound theorem"
+          # Build the certificate fragments one at a time. This Lake version has no
+          # --jobs flag; separate invocations enforce serial compilation and cap peak RSS.
+          {
+            /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Data
+            for part in $(seq -w 0 $((PART_COUNT - 1))); do
+              echo "[$(date -u --iso-8601=seconds)] Kernel-checking LRAT fragment $part/$((PART_COUNT - 1))"
+              # A single pathological fragment must not consume the entire six-hour job.
+              # Previously observed fragments completed in seconds; eight minutes leaves
+              # substantial headroom while making a genuine stall fail with a useful log.
+              timeout --signal=TERM --kill-after=30s 8m /usr/bin/time -v \
+                lake build "Net.Certs.Tgt2_8_3_Part$part"
+              echo "[$(date -u --iso-8601=seconds)] Completed LRAT fragment $part"
+            done
+            echo "Assembling and checking the complete comparator theorem"
+            /usr/bin/time -v lake build Net.Compare8
+          } 2>&1 | tee kernel-check.log
+          echo "Full comparator minimality theorem build finished: $(date -u --iso-8601=seconds)"
+          free -h
+      - name: Upload kernel-check diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparator-kernel-check-diagnostics
+          path: |
+            kernel-check.log
+            certs/gt2_8_3.txt
+            cnf/gt2_8_3.map
+          if-no-files-found: warn
+          retention-days: 7
+
+  palomar-preflight:
+    needs: build
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@371b10270cd842146ac1d535cfa756092da526ff
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: 371b10270cd842146ac1d535cfa756092da526ff
+      request_id: pmnet0000001
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'

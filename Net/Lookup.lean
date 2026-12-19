@@ -1,3 +1,6 @@
+module
+
+@[expose] public section
 /-
 One reusable combinatorial fact: looking up a key built by an injective function, in an
 association list built by mapping that same function over a list, always finds the expected

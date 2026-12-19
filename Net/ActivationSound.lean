@@ -1,9 +1,13 @@
+module
 /-
 Soundness of the activation encoding, built on top of `count_sat`. Again fully decoupled from
 `vid`/the network: a pure fact about a literal list, a threshold variable family, and an
 assignment that already computes the right counts, ordinal threshold bits and activation bit.
 -/
-import Net.CountSound
+public import Net.CountSound
+
+
+@[expose] public section
 
 namespace Net
 

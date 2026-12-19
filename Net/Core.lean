@@ -1,4 +1,8 @@
-import Mathlib
+module
+public import Mathlib
+public import Net.Tasks
+
+@[expose] public section
 
 namespace Net
 

@@ -1,10 +1,14 @@
+module
 /-
 The one piece of real mathematical content behind the SAT encoding: the standard sequential
 unary counter is sound. This is decoupled entirely from the network/`vid` machinery — it is a
 pure fact about an arbitrary literal list and an assignment that is *already* known to compute
 the right running counts at the wire positions.
 -/
-import Net.Encode
+public import Net.Encode
+
+
+@[expose] public section
 
 namespace Net
 
