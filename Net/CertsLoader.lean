@@ -373,7 +373,7 @@ private meta partial def assembleChunkProof (pre : Name) (db : Expr)
     (natList r.cls) (natList r.hints)
   kernelRefl nodeThm nodeCheck (mkConst ``Bool.true)
   -- As above, avoid dependent-argument synthesis over the full certificate.
-  mkAppN (mkConst ``Rup.checkTree_node)
+  return mkAppN (mkConst ``Rup.checkTree_node)
     #[db, mkNatLit r.key, natList r.cls, natList r.hints, leftTree, rightTree,
       mkConst nodeThm, hl, hr]
 
