@@ -59,7 +59,11 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   -- Decidable.reflects_decide proves (decide prop).Reflects prop, but
   -- callers need prop itself. Use the standard reflection eliminator:
   -- of_decide_eq_true rfl : prop, with equality checked by the kernel.
-  let hdecide := mkEqRefl (mkConst ``Bool.true)
+  let decideProp := mkAppN (mkConst ``decide) #[prop, inst]
+  let hdecide ← mkEqRefl (mkConst ``Bool.true)
+  let expected ← mkEq decideProp (mkConst ``Bool.true)
+  unless (← isDefEq (← inferType hdecide) expected) do
+    throwError "decide proposition did not reduce to true: {expected}"
   pure <| mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, hdecide]
 
 /-- Adds `name : lhs = rhs`, proved by computation and checked by the kernel. -/
