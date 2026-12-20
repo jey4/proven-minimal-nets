@@ -54,15 +54,17 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
   let ty ← mkEq lhs rhs
-  -- Decide the requested proposition itself. This avoids assuming that the
-  -- unevaluated Boolean expression is definitionally equal to its result.
-  let value ← liftMetaM <| mkDecideProof ty
+  -- mkDecideProof proves `decide ty = true`; explicitly convert that
+  -- Boolean decision result into a proof of `ty` before adding the theorem.
+  let decideProof ← liftMetaM <| mkDecideProof ty
+  let value ← liftMetaM <| mkAppM ``of_decide_eq_true #[decideProof]
   addDecl <| .thmDecl
     { name, levelParams := [], type := ty, value }
 
 private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
   let target ← mkEq lhs (mkConst ``Bool.true)
-  liftMetaM <| mkDecideProof target
+  let decideProof ← liftMetaM <| mkDecideProof target
+  liftMetaM <| mkAppM ``of_decide_eq_true #[decideProof]
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
