@@ -4,7 +4,7 @@ open Lean Elab Command Meta
 
 private def checkProof (prop : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
-  let decideProp ← mkAppM ``decide #[prop]
+  let decideProp := mkAppN (mkConst ``decide) #[prop, inst]
   let decideTy ← inferType decideProp
   unless (← isDefEq decideTy (mkConst ``Bool)) do
     throwError "decide expression does not have type Bool: {decideTy}"
