@@ -3,6 +3,7 @@ name: Lean decide reflection MRE
 on:
   push:
     branches: ["scratch/decide-reflection-mre"]
+  workflow_dispatch:
 
 jobs:
   mre:
@@ -13,4 +14,4 @@ jobs:
         with:
           build: false
       - name: Run isolated Lean MRE
-        run: lean ScratchDecideMRE.lean
+        run: lake env lean ScratchDecideMRE.lean
