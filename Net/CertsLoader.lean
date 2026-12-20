@@ -56,12 +56,11 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
     `decide prop = true` and avoids implicit theorem argument inference. -/
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
-  let proof := mkAppN (mkConst ``Decidable.reflects_decide) #[prop, inst]
-  -- Do not pre-check this with Meta.isDefEq: at large certificate nodes,
-  -- reducible Bool computation can exceed the meta-level transparency budget.
-  -- addDecl below submits the term to the kernel, which performs the definitive
-  -- type check with kernel reduction.
-  pure proof
+  -- Decidable.reflects_decide proves (decide prop).Reflects prop, but
+  -- callers need prop itself. Use the standard reflection eliminator:
+  -- of_decide_eq_true rfl : prop, with equality checked by the kernel.
+  let hdecide := mkEqRefl (mkConst ``Bool.true)
+  pure <| mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, hdecide]
 
 /-- Adds `name : lhs = rhs`, proved by computation and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
