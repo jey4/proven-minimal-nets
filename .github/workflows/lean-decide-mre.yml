@@ -16,7 +16,32 @@ jobs:
           build: false
       - name: Show Lean toolchain
         run: lean --version
-      - name: Build Rup module for the MRE
-        run: lake build Net.Rup
-      - name: Run isolated Lean MRE
-        run: lake env lean ScratchDecideMRE.lean
+      - name: Build CNF exporter
+        run: lake build export
+      - name: Export gt2 8 3 CNF
+        run: lake exe export gt2 8 3
+      - name: Install CaDiCaL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cadical
+      - name: Generate gt2 8 3 LRAT certificate
+        run: python3 gen_certs.py gt2_8_3
+      - name: Build exact certificate database
+        run: /usr/bin/time -v lake build Net.Certs.ScratchRealNodeData
+      - name: Run real-node proof and kernel timing
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m \
+            lake env lean ScratchDecideMRE.lean 2>&1 | tee real-node-mre.log
+      - name: Upload real-node diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-node-decide-mre
+          path: |
+            real-node-mre.log
+            certs/gt2_8_3.txt
+            cnf/gt2_8_3.map
+          if-no-files-found: warn
+          retention-days: 7
