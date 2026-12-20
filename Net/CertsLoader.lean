@@ -53,23 +53,16 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
 
 /-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
-  -- Keep the original lhs in Eq.refl. Meta.reduce is only weak-head reduction:
-  -- using its result here can leave nested db.get/propagate computations stuck,
-  -- producing an equality lhsNF = lhsNF instead of the required lhs = rhs.
-  -- The kernel performs the full definitional-equality check against rhs.
   let ty ← mkEq lhs rhs
-  let value ← liftMetaM <| mkEqRefl lhs
+  -- Decide the requested proposition itself. This avoids assuming that the
+  -- unevaluated Boolean expression is definitionally equal to its result.
+  let value ← liftMetaM <| mkDecideProof ty
   addDecl <| .thmDecl
     { name, levelParams := [], type := ty, value }
 
-/-- Construct a kernel-checked reflexivity proof without adding a declaration
-to the environment. Useful for the many small LRAT node checks inside a chunk. -/
 private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
-  -- Preserve lhs: Meta.reduce only computes weak-head normal form and may leave
-  -- nested certificate lookups unevaluated. Let the kernel check lhs = true.
   let target ← mkEq lhs (mkConst ``Bool.true)
-  let proof ← liftMetaM <| mkEqRefl lhs
-  pure proof
+  liftMetaM <| mkDecideProof target
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
