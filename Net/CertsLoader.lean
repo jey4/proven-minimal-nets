@@ -51,14 +51,13 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
   addDecl <| .defnDecl
     { name, levelParams := [], type, value, hints := .abbrev, safety := .safe }
 
-/-- Adds `name : lhs = rhs`, proved by `rfl` and checked by the kernel. -/
-/-- Build a proposition proof without `mkDecideProof`'s implicit
-    proposition inference. Lean 4.35 changed `Decidable` to a Bool/reflection
-    structure; explicitly construct the computational equality and instantiate
-    `of_decide_eq_true` at the exact proposition being checked. -/
+/-- Build a proposition proof with explicit Bool reflection and an explicit
+    Decidable instance, avoiding implicit proposition inference. -/
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let dec ← mkDecide prop
-  let h ← mkEqReflWithExpectedType dec (mkConst ``Bool.true)
+  let decEqTrue ← mkEq dec (mkConst ``Bool.true)
+  let h ← mkEqRefl (mkConst ``Bool.true)
+  let h ← mkExpectedTypeHint h decEqTrue
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
   let proof := mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, h]
   let actual ← inferType proof
@@ -66,6 +65,7 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
     throwError "explicitDecideProof produced type {actual}, expected {prop}"
   pure proof
 
+/-- Adds `name : lhs = rhs`, proved by computation and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
   let ty ← mkEq lhs rhs
   let value ← liftMetaM <| explicitDecideProof ty
