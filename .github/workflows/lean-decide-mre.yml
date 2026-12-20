@@ -30,6 +30,8 @@ jobs:
         run: python3 experiments/generate_lrat_chunks.py
       - name: Build exact certificate database
         run: /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Data
+      - name: Verify MRE uses generated database module
+        run: grep -F 'import Net.Certs.Tgt2_8_3_Data' ScratchDecideMRE.lean
       - name: Run real-node proof and kernel timing
         shell: bash
         run: |
