@@ -60,8 +60,7 @@ private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := d
   let ty ← mkEq lhs rhs
   let value ← liftMetaM <| mkEqRefl lhs
   addDecl <| .thmDecl
-    { name, levelParams := [], type := ty,
-      value := ← liftMetaM <| mkExpectedTypeHint value ty }
+    { name, levelParams := [], type := ty, value }
 
 /-- Construct a kernel-checked reflexivity proof without adding a declaration
 to the environment. Useful for the many small LRAT node checks inside a chunk. -/
@@ -70,7 +69,7 @@ private meta def kernelReflProof (lhs : Expr) : TermElabM Expr := do
   -- nested certificate lookups unevaluated. Let the kernel check lhs = true.
   let target ← mkEq lhs (mkConst ``Bool.true)
   let proof ← liftMetaM <| mkEqRefl lhs
-  liftMetaM <| mkExpectedTypeHint proof target
+  pure proof
 
 /-- A balanced literal tree over `rows[lo, hi)`. -/
 private meta partial def dbExpr (rows : Array Row) (lo hi : Nat) : Expr :=
