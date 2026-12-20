@@ -8,10 +8,13 @@ on:
 jobs:
   mre:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
         with:
           build: false
+      - name: Show Lean toolchain
+        run: lean --version
       - name: Run isolated Lean MRE
         run: lake env lean ScratchDecideMRE.lean
