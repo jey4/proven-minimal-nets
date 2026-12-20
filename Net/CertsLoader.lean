@@ -56,7 +56,7 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
     `decide prop = true` and avoids implicit theorem argument inference. -/
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
-  let proof := mkApp (mkConst ``Decidable.reflects_decide) inst
+  let proof := mkAppN (mkConst ``Decidable.reflects_decide) #[prop, inst]
   let actual ← inferType proof
   unless (← isDefEq actual prop) do
     throwError "explicitDecideProof produced type {actual}, expected {prop}"
