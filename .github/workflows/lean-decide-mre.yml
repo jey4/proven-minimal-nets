@@ -16,5 +16,7 @@ jobs:
           build: false
       - name: Show Lean toolchain
         run: lean --version
+      - name: Build Rup module for the MRE
+        run: lake build Net.Rup
       - name: Run isolated Lean MRE
         run: lake env lean ScratchDecideMRE.lean
