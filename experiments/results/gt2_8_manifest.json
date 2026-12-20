@@ -1,0 +1,59 @@
+{
+  "task": "strict unsigned comparison of two 4-bit operands",
+  "network_model": {
+    "input_bits": 8,
+    "hidden_width": 4,
+    "hidden_and_output_weights": [-1, 0, 1],
+    "integer_thresholds": true,
+    "architecture": "one hidden threshold layer followed by one threshold output"
+  },
+  "source": {
+    "repository": "jey4/proven-minimal-nets",
+    "branch": "research/comparison-expansion",
+    "commit": "f3fd177880c34b413609e8c9917bfe55c1c3fe33",
+    "workflow_run": 50057903603,
+    "workflow_run_url": "https://github.com/jey4/proven-minimal-nets/actions/runs/50057903603",
+    "artifact_id": 17121087177,
+    "artifact_name": "comparison-width-experiment-results"
+  },
+  "width_results": [
+    {
+      "width": 1,
+      "original_cnf": "cnf/gt2_8_1.cnf",
+      "original_cnf_sha256": "c37656f6c5d742f9279dd96f3409281997e9ba6727a209fe4dc73261ad00ddaa",
+      "lrat_certificate": "certs/gt2_8_1.txt",
+      "lrat_sha256": "b6e6fd5f17829f2d45c2714598ab46683e602ba4745c379f69c55ddcfb8bb441",
+      "certificate_rows": 153,
+      "lrat_generation": "success"
+    },
+    {
+      "width": 2,
+      "original_cnf": "cnf/gt2_8_2.cnf",
+      "original_cnf_sha256": "90d7fff0b4b6f330c41ec0137db89347f33863c12c6c0f4d3a2d91546297361d",
+      "lrat_certificate": "certs/gt2_8_2.txt",
+      "lrat_sha256": "261551b62b9d018ec60db2894aa4dec4615198bd31066991f4feb6f10c8df414",
+      "certificate_rows": 1875,
+      "lrat_generation": "success"
+    },
+    {
+      "width": 3,
+      "original_cnf": "cnf/gt2_8_3.cnf",
+      "original_cnf_sha256": "444d65a7e2b4c22c888290d9ad5bd91044540fc0cdf6e76d59da44e76d69b350",
+      "lrat_certificate": "certs/gt2_8_3.txt",
+      "lrat_sha256": "139a5c7e1c1074694634eb9e646310caf2cc3aa51abda2acbebece92ae035b5c",
+      "certificate_rows": 27368,
+      "lrat_generation": "success",
+      "lean_kernel_check": "pending"
+    }
+  ],
+  "width_4_witness": {
+    "file": "experiments/results/gt2_8_4.json",
+    "sha256": "cd8bf6dbef3dbca8fb6f845020d7459eac9f90a9a8eb1368f6b97fef56c8b23c",
+    "exhaustive_validation": "passed",
+    "inputs_checked": 256
+  },
+  "interpretation": {
+    "exploratory_sweep": "Widths 1-3 UNSAT and width 4 SAT in the symmetry-broken sweep.",
+    "formal_status": "Original-CNF LRAT certificates were generated for widths 1-3. The width-4 witness passed exhaustive validation. The exact minimum-width theorem is not claimed until the LRAT certificate is accepted by the Lean kernel."
+  }
+}

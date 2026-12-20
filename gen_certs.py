@@ -23,6 +23,8 @@ for cnf in sorted(cnf_list, key=lambda p: (len(p), p)):
     r = subprocess.run([CADICAL, '-q', '-n', '--lrat', '--no-binary', cnf, raw],
                        capture_output=True, timeout=900)
     if r.returncode != 20:
+        detail = (r.stdout + r.stderr).decode(errors='replace').strip()
+        print(f'{name}: CaDiCaL exit {r.returncode}; diagnostic: {detail[-4000:]}', file=sys.stderr, flush=True)
         failed.append((name, r.returncode)); continue
     steps, empty = {}, None
     with open(raw) as f:

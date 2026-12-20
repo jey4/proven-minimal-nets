@@ -1,12 +1,16 @@
+module
 /-
 Connects a hidden neuron's *real* weighted sum (`Neuron.eval`, Mathlib `Finset.sum`) to the
 *counter*-based quantity (`cnt`) that `activation_sat` talks about, by specializing `GenCount`'s
 generic literal-list correspondence to the `p(j,i)`/`q(j,i)` variable family over the active
 raw inputs.
 -/
-import Net.GenCount
-import Net.Idx
-import Net.Core
+public import Net.GenCount
+public import Net.Idx
+public import Net.Core
+
+
+@[expose] public section
 
 namespace Net
 

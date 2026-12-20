@@ -1,3 +1,4 @@
+module
 /-
 The restriction (projection) lemma: a network of width `w` that computes `n`-bit parity, when
 *restricted* to its first `m ≤ n` inputs (fixing the rest to `0`), still has width `w` and still
@@ -16,9 +17,12 @@ size ≥ 4", etc. It does **not** by itself give the general lower bound `w_min(
 *every* `w` uniformly, which remains an open, SAT-unverified-beyond-`n=6` conjecture) -- but it is
 a genuine, unconditional strengthening of every base fact we *do* have.
 -/
-import Net.Core
-import Net.CountBridge
-import Net.Main
+public import Net.Core
+public import Net.CountBridge
+public import Net.Main
+
+
+@[expose] public section
 
 namespace Net
 

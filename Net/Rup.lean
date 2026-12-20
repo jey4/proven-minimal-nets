@@ -1,3 +1,6 @@
+module
+
+@[expose] public section
 /-
 A tiny reverse-unit-propagation (RUP / LRAT without RAT steps) checker, meant to be run by the
 kernel, together with its soundness proof. Nothing here depends on graphs or on Mathlib tactics
@@ -157,14 +160,75 @@ def sameClause : Clause → Clause → Bool
   | x :: xs, y :: ys => Nat.beq x y && sameClause xs ys
   | _, _ => false
 
-/-- Is the first list, renamed, a subsequence of the second? -/
-def subseq (tab : Tab) : List Clause → List Clause → Bool
+/-- Scan one target block, preserving the unmatched source clauses.
+`none` means every source clause has been matched; `some remaining` means
+more target clauses are needed. An empty block never counts as a match. -/
+def subseqChunk (tab : Tab) : List Clause → List Clause → Option (List Clause)
+  | cs, [] => some cs
+  | [], _ :: _ => none
+  | c :: cs, d :: ds =>
+    bif sameClause (c.map (back tab)) d then
+      (match cs with | [] => none | _ :: _ => subseqChunk tab cs ds)
+    else subseqChunk tab (c :: cs) ds
+
+/-- Processing two adjacent target blocks is equivalent to processing their
+concatenation, while carrying the unmatched source clauses between blocks. -/
+theorem subseqChunk_append (tab : Tab) (needle a b : List Clause) :
+    subseqChunk tab needle (a ++ b) =
+      (match subseqChunk tab needle a with
+       | none => none
+       | some remaining => subseqChunk tab remaining b) := by
+  induction a generalizing needle with
+  | nil => simp [subseqChunk]
+  | cons d ds ih =>
+    cases needle with
+    | nil => simp [subseqChunk]
+    | cons c cs =>
+      by_cases h : sameClause (c.map (back tab)) d
+      · cases cs with
+        | nil => simp [subseqChunk, h]
+        | cons c' cs' =>
+          simpa [subseqChunk, h] using (ih (c' :: cs'))
+      · simpa [subseqChunk, h] using (ih (c :: cs))
+
+/-- Reference implementation retained to certify that the chunked scanner
+preserves the original subsequence semantics. -/
+def subseqLegacy (tab : Tab) : List Clause → List Clause → Bool
   | _, [] => false
   | [], _ :: _ => true
   | c :: cs, d :: ds =>
     bif sameClause (c.map (back tab)) d then
-      (match cs with | [] => true | _ :: _ => subseq tab cs ds)
-    else subseq tab (c :: cs) ds
+      (match cs with | [] => true | _ :: _ => subseqLegacy tab cs ds)
+    else subseqLegacy tab (c :: cs) ds
+
+/-- Is the first list, renamed, a subsequence of the second? -/
+def subseq (tab : Tab) (needle target : List Clause) : Bool :=
+  match subseqChunk tab needle target with
+  | none => true
+  | some _ => false
+
+/-- The block-based implementation is extensionally identical to the
+original recursive subsequence checker. -/
+theorem subseq_eq_legacy (tab : Tab) :
+    ∀ needle target, subseq tab needle target = subseqLegacy tab needle target := by
+  intro needle target
+  induction target generalizing needle with
+  | nil =>
+      cases needle <;> simp [subseq, subseqChunk, subseqLegacy]
+  | cons d ds ih =>
+      cases needle with
+      | nil =>
+          simp [subseq, subseqChunk, subseqLegacy]
+      | cons c cs =>
+          by_cases h : sameClause (c.map (back tab)) d
+          · cases cs with
+            | nil =>
+                simp [subseq, subseqChunk, subseqLegacy, h]
+            | cons c' cs' =>
+                simpa [subseq, subseqChunk, subseqLegacy, h] using
+                  (ih (c' :: cs'))
+          · simpa [subseq, subseqChunk, subseqLegacy, h] using
+              (ih (c :: cs))
 
 /-! ### Soundness -/
 
@@ -295,13 +359,17 @@ theorem subseq_mem {tab} : ∀ (ds cs : List Clause), subseq tab cs ds = true �
     ∀ c ∈ cs, c.map (back tab) ∈ ds := by
   intro ds
   induction ds with
-  | nil => intro cs h; simp [subseq] at h
+  | nil =>
+      intro cs h
+      rw [subseq_eq_legacy] at h
+      simp [subseqLegacy] at h
   | cons d ds ih =>
     intro cs h c hc
+    rw [subseq_eq_legacy] at h
     cases cs with
     | nil => simp at hc
     | cons c₀ cs =>
-      simp only [subseq] at h
+      simp only [subseqLegacy] at h
       cases hs : sameClause (c₀.map (back tab)) d with
       | true =>
         rw [hs, cond_true] at h
@@ -309,10 +377,17 @@ theorem subseq_mem {tab} : ∀ (ds cs : List Clause), subseq tab cs ds = true �
         · rw [sameClause_eq _ _ hs]; simp
         · cases cs with
           | nil => simp at hc
-          | cons c₁ cs => exact List.mem_cons_of_mem _ (ih _ h c hc)
+          | cons c₁ cs =>
+              have hsub : subseq tab (c₁ :: cs) ds = true := by
+                rw [subseq_eq_legacy]
+                exact h
+              exact List.mem_cons_of_mem _ (ih _ hsub c hc)
       | false =>
         rw [hs, cond_false] at h
-        exact List.mem_cons_of_mem _ (ih _ h c hc)
+        have hsub : subseq tab (c₀ :: cs) ds = true := by
+          rw [subseq_eq_legacy]
+          exact h
+        exact List.mem_cons_of_mem _ (ih _ hsub c hc)
 
 theorem sat_back {τ : Nat → Bool} {tab c} (h : Sat τ (c.map (back tab))) :
     Sat (fun v => τ (tab.get v)) c := by

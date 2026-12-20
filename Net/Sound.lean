@@ -1,3 +1,4 @@
+module
 /-
 The final soundness theorem: if a concrete `net : Network n w` computes `f` exactly, then the
 assignment built from `net`'s weights satisfies every clause of `encode n w f`. Combined with
@@ -8,10 +9,13 @@ parity n = 3..5 and the comparator/adder tasks on n = 4, 6 -- with headroom for 
 4-bit-operand comparator tasks): this keeps every `Idx` field `< 256`, `vid`'s digit base
 (`Net/Encode.lean`), which is what `keyOf_inj` needs.
 -/
-import Net.HiddenSound
-import Net.OutputSound
-import Net.ShapeSound
-import Net.Lookup
+public import Net.HiddenSound
+public import Net.OutputSound
+public import Net.ShapeSound
+public import Net.Lookup
+
+
+@[expose] public section
 
 namespace Net
 
