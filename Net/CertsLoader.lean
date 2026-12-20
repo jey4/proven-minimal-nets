@@ -51,15 +51,12 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
   addDecl <| .defnDecl
     { name, levelParams := [], type, value, hints := .abbrev, safety := .safe }
 
-/-- Build a proposition proof with explicit Bool reflection and an explicit
-    Decidable instance, avoiding implicit proposition inference. -/
+/-- Extract the proof directly from Lean 4.35's Bool-reflecting
+    Decidable structure. This avoids constructing an equality proof for
+    `decide prop = true` and avoids implicit theorem argument inference. -/
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
-  let dec ← mkDecide prop
-  let decEqTrue ← mkEq dec (mkConst ``Bool.true)
-  let h ← mkEqRefl (mkConst ``Bool.true)
-  let h ← mkExpectedTypeHint h decEqTrue
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
-  let proof := mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, h]
+  let proof := mkApp (mkConst ``Decidable.reflects_decide) inst
   let actual ← inferType proof
   unless (← isDefEq actual prop) do
     throwError "explicitDecideProof produced type {actual}, expected {prop}"
