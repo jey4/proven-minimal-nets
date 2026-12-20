@@ -26,8 +26,10 @@ jobs:
           sudo apt-get install -y cadical
       - name: Generate gt2 8 3 LRAT certificate
         run: python3 gen_certs.py gt2_8_3
+      - name: Generate digest-pinned LRAT database module
+        run: python3 experiments/generate_lrat_chunks.py
       - name: Build exact certificate database
-        run: /usr/bin/time -v lake build Net.Certs.ScratchRealNodeData
+        run: /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Data
       - name: Run real-node proof and kernel timing
         shell: bash
         run: |
@@ -43,5 +45,6 @@ jobs:
             real-node-mre.log
             certs/gt2_8_3.txt
             cnf/gt2_8_3.map
+            Net/Certs/Tgt2_8_3_Data.lean
           if-no-files-found: warn
           retention-days: 7
