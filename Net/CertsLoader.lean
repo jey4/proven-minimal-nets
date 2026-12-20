@@ -57,9 +57,10 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
   let proof := mkAppN (mkConst ``Decidable.reflects_decide) #[prop, inst]
-  let actual ← inferType proof
-  unless (← isDefEq actual prop) do
-    throwError "explicitDecideProof produced type {actual}, expected {prop}"
+  -- Do not pre-check this with Meta.isDefEq: at large certificate nodes,
+  -- reducible Bool computation can exceed the meta-level transparency budget.
+  -- addDecl below submits the term to the kernel, which performs the definitive
+  -- type check with kernel reduction.
   pure proof
 
 /-- Adds `name : lhs = rhs`, proved by computation and checked by the kernel. -/
