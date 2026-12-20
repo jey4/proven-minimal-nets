@@ -1,0 +1,16 @@
+name: Lean decide reflection MRE
+
+on:
+  push:
+    branches: ["scratch/decide-reflection-mre"]
+
+jobs:
+  mre:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Run isolated Lean MRE
+        run: lean ScratchDecideMRE.lean
