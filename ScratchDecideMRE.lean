@@ -6,7 +6,7 @@ open Lean Elab Command Meta
 
 private def checkProof (prop : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
-  if (reprStr prop).contains "180982" then
+  if ((reprStr prop).splitOn "180982").length > 1 then
     IO.eprintln s!"MRE prop repr: {repr prop}"
     IO.eprintln s!"MRE inst repr: {repr inst}"
     IO.eprintln s!"MRE inst type: {repr (← inferType inst)}"
