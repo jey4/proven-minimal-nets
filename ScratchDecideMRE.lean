@@ -19,7 +19,7 @@ private def checkProof (prop : Expr) : MetaM Expr := do
   let hdecide ← mkEqRefl (mkConst ``Bool.true)
   let actualHType ← inferType hdecide
   let opts ← getOptions
-  IO.eprintln s!"MRE TRACE before isDefEq; options={reprStr opts}"
+  IO.eprintln "MRE TRACE before isDefEq; options snapshot captured (Lean.Options has no Repr instance)"
   IO.eprintln s!"MRE TRACE actual proof type: {repr actualHType}"
   IO.eprintln s!"MRE TRACE expected type: {repr expectedH}"
   (← IO.getStderr).flush
