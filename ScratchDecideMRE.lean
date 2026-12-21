@@ -165,4 +165,5 @@ elab "#runAccumulatedPrefixMRE" : command => do
         break
 
 set_option maxRecDepth 1000000 in
-#runRealNodeMRE\n#runAccumulatedPrefixMRE
+#runRealNodeMRE
+#runAccumulatedPrefixMRE
