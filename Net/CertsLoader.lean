@@ -74,11 +74,11 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
     IO.eprintln s!"PART235 TRACE actual proof type: {repr actualType}"
     IO.eprintln s!"PART235 TRACE expected type: {repr expected}"
     (← IO.getStderr).flush
-  let matches ← isDefEq actualType expected
+  let isDefEqResult ← isDefEq actualType expected
   if ((reprStr prop).splitOn "180982").length > 1 then
-    IO.eprintln s!"PART235 TRACE after isDefEq: {matches}"
+    IO.eprintln s!"PART235 TRACE after isDefEq: {isDefEqResult}"
     (← IO.getStderr).flush
-  unless matches do
+  unless isDefEqResult do
     throwError "decide proposition did not reduce to true: {expected}"
   let proof := mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, hdecide]
   if ((reprStr prop).splitOn "180982").length > 1 then
