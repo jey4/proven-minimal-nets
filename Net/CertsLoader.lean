@@ -67,7 +67,7 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let lctx ← getLCtx
   if ((reprStr prop).splitOn "180982").length > 1 then
     IO.eprintln s!"PART235 FINGERPRINT prop={propHash} inst={instHash} instType={instTypeHash}"
-    IO.eprintln s!"PART235 CONTEXT transparency={transparency} config={config} lctx.numIndices={lctx.numIndices} fvars={lctx.getFVarIds.size}"
+    IO.eprintln s!"PART235 CONTEXT transparency={transparency} config={reprStr config} lctx.numIndices={lctx.numIndices} fvars={lctx.getFVarIds.size}"
     (← IO.getStderr).flush
   if ((reprStr prop).splitOn "180982").length > 1 then
     IO.eprintln s!"PART235 prop repr: {repr prop}"
