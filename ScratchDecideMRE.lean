@@ -23,10 +23,10 @@ private def checkProof (prop : Expr) : MetaM Expr := do
   IO.eprintln s!"MRE TRACE actual proof type: {repr actualHType}"
   IO.eprintln s!"MRE TRACE expected type: {repr expectedH}"
   (← IO.getStderr).flush
-  let matches ← isDefEq actualHType expectedH
-  IO.eprintln s!"MRE TRACE after isDefEq: {matches}"
+  let isDefEqResult ← isDefEq actualHType expectedH
+  IO.eprintln s!"MRE TRACE after isDefEq: {isDefEqResult}"
   (← IO.getStderr).flush
-  unless matches do
+  unless isDefEqResult do
     throwError "rfl does not prove decide prop = true; inferred {actualHType}, expected {expectedH}"
   let proof := mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, hdecide]
   unless (← isDefEq (← inferType proof) prop) do
