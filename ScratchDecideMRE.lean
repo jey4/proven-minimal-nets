@@ -6,6 +6,11 @@ open Lean Elab Command Meta
 
 private def checkProof (prop : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
+  if (repr prop).toString.contains "180982" then
+    IO.eprintln s!"MRE prop repr: {repr prop}"
+    IO.eprintln s!"MRE inst repr: {repr inst}"
+    IO.eprintln s!"MRE inst type: {repr (← inferType inst)}"
+    (← IO.getStderr).flush
   let decideProp := mkAppN (mkConst ``decide) #[prop, inst]
   let decideTy ← inferType decideProp
   unless (← isDefEq decideTy (mkConst ``Bool)) do
