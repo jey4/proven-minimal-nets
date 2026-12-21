@@ -5,7 +5,17 @@ import Net.Certs.Tgt2_8_3_Data
 open Lean Elab Command Meta
 
 private def checkProof (prop : Expr) : MetaM Expr := do
+  let prop ← instantiateMVars prop
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
+  let inst ← instantiateMVars inst
+  let instType ← instantiateMVars (← inferType inst)
+  let transparency ← getTransparency
+  let config ← getConfig
+  let lctx ← getLCtx
+  if ((reprStr prop).splitOn "180982").length > 1 then
+    IO.eprintln s!"MRE FINGERPRINT prop={hash prop} inst={hash inst} instType={hash instType}"
+    IO.eprintln s!"MRE CONTEXT transparency={transparency} config={config} lctx.numIndices={lctx.numIndices} fvars={lctx.getFVarIds.size}"
+    (← IO.getStderr).flush
   if ((reprStr prop).splitOn "180982").length > 1 then
     IO.eprintln s!"MRE prop repr: {repr prop}"
     IO.eprintln s!"MRE inst repr: {repr inst}"
