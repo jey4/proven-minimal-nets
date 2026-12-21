@@ -56,6 +56,11 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
     `decide prop = true` and avoids implicit theorem argument inference. -/
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
+  if (repr prop).toString.contains "180982" then
+    IO.eprintln s!"PART235 prop repr: {repr prop}"
+    IO.eprintln s!"PART235 inst repr: {repr inst}"
+    IO.eprintln s!"PART235 inst type: {repr (← inferType inst)}"
+    (← IO.getStderr).flush
   -- Decidable.reflects_decide proves (decide prop).Reflects prop, but
   -- callers need prop itself. Use the standard reflection eliminator:
   -- of_decide_eq_true rfl : prop, with equality checked by the kernel.
