@@ -55,7 +55,20 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
     Decidable structure. This avoids constructing an equality proof for
     `decide prop = true` and avoids implicit theorem argument inference. -/
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
+  let prop ← instantiateMVars prop
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
+  let inst ← instantiateMVars inst
+  let instType ← instantiateMVars (← inferType inst)
+  let propHash := hash prop
+  let instHash := hash inst
+  let instTypeHash := hash instType
+  let transparency ← getTransparency
+  let config ← getConfig
+  let lctx ← getLCtx
+  if ((reprStr prop).splitOn "180982").length > 1 then
+    IO.eprintln s!"PART235 FINGERPRINT prop={propHash} inst={instHash} instType={instTypeHash}"
+    IO.eprintln s!"PART235 CONTEXT transparency={transparency} config={config} lctx.numIndices={lctx.numIndices} fvars={lctx.getFVarIds.size}"
+    (← IO.getStderr).flush
   if ((reprStr prop).splitOn "180982").length > 1 then
     IO.eprintln s!"PART235 prop repr: {repr prop}"
     IO.eprintln s!"PART235 inst repr: {repr inst}"
@@ -65,6 +78,15 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   -- callers need prop itself. Use the standard reflection eliminator:
   -- of_decide_eq_true rfl : prop, with equality checked by the kernel.
   let decideProp := mkAppN (mkConst ``decide) #[prop, inst]
+  -- Match the MRE's preliminary type check exactly: it can instantiate
+  -- universe/metavariables before the final equality check.
+  let decideTy ← inferType decideProp
+  let decideTyIsBool ← isDefEq decideTy (mkConst ``Bool)
+  if ((reprStr prop).splitOn "180982").length > 1 then
+    IO.eprintln s!"PART235 TRACE decideTy={repr decideTy} decideTyIsBool={decideTyIsBool}"
+    (← IO.getStderr).flush
+  unless decideTyIsBool do
+    throwError "decide expression does not have type Bool: {decideTy}"
   let hdecide ← mkEqRefl (mkConst ``Bool.true)
   let expected ← mkEq decideProp (mkConst ``Bool.true)
   let actualType ← inferType hdecide
