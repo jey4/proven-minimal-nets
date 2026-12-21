@@ -5,15 +5,20 @@ import Net.Certs.Tgt2_8_3_Data
 open Lean Elab Command Meta
 
 private def checkProof (prop : Expr) : MetaM Expr := do
-  let prop ← instantiateMVars prop
-  let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
-  let inst ← instantiateMVars inst
+  let rawProp := prop
+  let rawPropHash := hash rawProp
+  let prop ← instantiateMVars rawProp
+  let instRaw ← synthInstance (mkApp (mkConst ``Decidable) prop)
+  let rawInstHash := hash instRaw
+  let inst ← instantiateMVars instRaw
+  let rawInstType ← inferType instRaw
+  let rawInstTypeHash := hash rawInstType
   let instType ← instantiateMVars (← inferType inst)
   let transparency ← getTransparency
   let config ← getConfig
   let lctx ← getLCtx
   if ((reprStr prop).splitOn "180982").length > 1 then
-    IO.eprintln s!"MRE FINGERPRINT prop={hash prop} inst={hash inst} instType={hash instType}"
+    IO.eprintln s!"MRE FINGERPRINT rawProp={rawPropHash} prop={hash prop} rawInst={rawInstHash} inst={hash inst} rawInstType={rawInstTypeHash} instType={hash instType}"
     IO.eprintln s!"MRE CONTEXT transparency={transparency} config={reprStr config} lctx.numIndices={lctx.numIndices} fvars={lctx.getFVarIds.size}"
     (← IO.getStderr).flush
   if ((reprStr prop).splitOn "180982").length > 1 then
@@ -33,6 +38,14 @@ private def checkProof (prop : Expr) : MetaM Expr := do
   IO.eprintln s!"MRE TRACE actual proof type: {repr actualHType}"
   IO.eprintln s!"MRE TRACE expected type: {repr expectedH}"
   (← IO.getStderr).flush
+  let reducibleResult ← withReducible <| isDefEq actualHType expectedH
+  let allResult ← withTransparency .all <| isDefEq actualHType expectedH
+  if ((reprStr prop).splitOn "180982").length > 1 then
+    IO.eprintln s!"MRE TRACE transparencyTests reducible={reducibleResult} all={allResult}"
+    IO.eprintln s!"MRE TRACE rawProp={repr rawProp}"
+    IO.eprintln s!"MRE TRACE rawInst={repr instRaw}"
+    IO.eprintln s!"MRE TRACE rawInstType={repr rawInstType}"
+    (← IO.getStderr).flush
   let isDefEqResult ← isDefEq actualHType expectedH
   IO.eprintln s!"MRE TRACE after isDefEq: {isDefEqResult}"
   (← IO.getStderr).flush
