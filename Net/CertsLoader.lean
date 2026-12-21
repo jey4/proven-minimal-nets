@@ -56,7 +56,7 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
     `decide prop = true` and avoids implicit theorem argument inference. -/
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
-  if (reprStr prop).contains "180982" then
+  if ((reprStr prop).splitOn "180982").length > 1 then
     IO.eprintln s!"PART235 prop repr: {repr prop}"
     IO.eprintln s!"PART235 inst repr: {repr inst}"
     IO.eprintln s!"PART235 inst type: {repr (← inferType inst)}"
