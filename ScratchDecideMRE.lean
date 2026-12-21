@@ -17,8 +17,17 @@ private def checkProof (prop : Expr) : MetaM Expr := do
     throwError "decide expression does not have type Bool: {decideTy}"
   let expectedH ← mkEq decideProp (mkConst ``Bool.true)
   let hdecide ← mkEqRefl (mkConst ``Bool.true)
-  unless (← isDefEq (← inferType hdecide) expectedH) do
-    throwError "rfl does not prove decide prop = true; inferred {← inferType hdecide}, expected {expectedH}"
+  let actualHType ← inferType hdecide
+  let opts ← getOptions
+  IO.eprintln s!"MRE TRACE before isDefEq; options={reprStr opts}"
+  IO.eprintln s!"MRE TRACE actual proof type: {repr actualHType}"
+  IO.eprintln s!"MRE TRACE expected type: {repr expectedH}"
+  (← IO.getStderr).flush
+  let matches ← isDefEq actualHType expectedH
+  IO.eprintln s!"MRE TRACE after isDefEq: {matches}"
+  (← IO.getStderr).flush
+  unless matches do
+    throwError "rfl does not prove decide prop = true; inferred {actualHType}, expected {expectedH}"
   let proof := mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, hdecide]
   unless (← isDefEq (← inferType proof) prop) do
     throwError "constructed proof has unexpected type {← inferType proof}; expected {prop}"
@@ -64,6 +73,8 @@ elab "#runRealNodeMRE" : command => do
       let metaEnd ← IO.monoNanosNow
       IO.eprintln s!"{label}: rowIndex={idx}, id={key}, len(hints)={hints.length}, cls={cls}, hints={hints}"
       IO.eprintln s!"{label}: MetaM(prop + Decidable + proof) = {metaEnd - metaStart} ns"
+      (← IO.getStderr).flush
+      IO.eprintln s!"MRE TRACE immediately before addDecl: {declName}"
       (← IO.getStderr).flush
       let addStart ← IO.monoNanosNow
       addDecl <| .thmDecl
