@@ -123,13 +123,13 @@ elab "#runRealNodeMRE" : command => do
       IO.eprintln s!"{label}: RSS after addDecl: {← currentRssKiB}"
       (← IO.getStderr).flush
       logInfo m!"{label}: kernel declaration accepted for Rup.checkNode {key}"
-    -- Direct kernel test: bypass the Meta.isDefEq preflight entirely.
-    if key == 180982 then
-      let direct ← liftMetaM <| directKernelProof prop
-      addDecl <| .thmDecl
-        { name := `Scratch.directKernel180982, levelParams := [], type := prop, value := direct }
-      IO.eprintln "DIRECT KERNEL: accepted node 180982 without Meta.isDefEq preflight"
-      (← IO.getStderr).flush
+      -- Direct kernel test on the actual target proposition, bypassing Meta.isDefEq.
+      if key == 180982 then
+        let direct ← liftMetaM <| directKernelProof prop
+        addDecl <| .thmDecl
+          { name := `Scratch.directKernel180982, levelParams := [], type := prop, value := direct }
+        IO.eprintln "DIRECT KERNEL: accepted node 180982 without Meta.isDefEq preflight"
+        (← IO.getStderr).flush
 
 
 
