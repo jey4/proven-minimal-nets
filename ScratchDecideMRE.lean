@@ -135,7 +135,7 @@ elab "#runRealNodeMRE" : command => do
 
 elab "#runAccumulatedPrefixMRE" : command => do
   liftTermElabM do
-    let lines := (← IO.FS.readFile "certs/gt2_8_3.txt").splitOn "\\n"
+    let lines := (← IO.FS.readFile "certs/gt2_8_3.txt").splitOn "\n"
     let db := mkConst `Net.cgt2_8_3.db
     let targetIdx := 12573
     let order := midpointOrder 12564 12616
