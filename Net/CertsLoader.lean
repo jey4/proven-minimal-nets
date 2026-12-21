@@ -67,9 +67,24 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let decideProp := mkAppN (mkConst ``decide) #[prop, inst]
   let hdecide ← mkEqRefl (mkConst ``Bool.true)
   let expected ← mkEq decideProp (mkConst ``Bool.true)
-  unless (← isDefEq (← inferType hdecide) expected) do
+  let actualType ← inferType hdecide
+  let opts ← getOptions
+  if ((reprStr prop).splitOn "180982").length > 1 then
+    IO.eprintln s!"PART235 TRACE before isDefEq; options={reprStr opts}"
+    IO.eprintln s!"PART235 TRACE actual proof type: {repr actualType}"
+    IO.eprintln s!"PART235 TRACE expected type: {repr expected}"
+    (← IO.getStderr).flush
+  let matches ← isDefEq actualType expected
+  if ((reprStr prop).splitOn "180982").length > 1 then
+    IO.eprintln s!"PART235 TRACE after isDefEq: {matches}"
+    (← IO.getStderr).flush
+  unless matches do
     throwError "decide proposition did not reduce to true: {expected}"
-  pure <| mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, hdecide]
+  let proof := mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, hdecide]
+  if ((reprStr prop).splitOn "180982").length > 1 then
+    IO.eprintln s!"PART235 TRACE proof constructed; type={repr (← inferType proof)}"
+    (← IO.getStderr).flush
+  pure proof
 
 /-- Adds `name : lhs = rhs`, proved by computation and checked by the kernel. -/
 private meta def kernelRefl (name : Name) (lhs rhs : Expr) : TermElabM Unit := do
