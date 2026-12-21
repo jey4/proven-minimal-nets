@@ -55,9 +55,14 @@ private meta def define (name : Name) (type value : Expr) : TermElabM Unit :=
     Decidable structure. This avoids constructing an equality proof for
     `decide prop = true` and avoids implicit theorem argument inference. -/
 private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
-  let prop ← instantiateMVars prop
-  let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
-  let inst ← instantiateMVars inst
+  let rawProp := prop
+  let rawPropHash := hash rawProp
+  let prop ← instantiateMVars rawProp
+  let instRaw ← synthInstance (mkApp (mkConst ``Decidable) prop)
+  let rawInstHash := hash instRaw
+  let inst ← instantiateMVars instRaw
+  let rawInstType ← inferType instRaw
+  let rawInstTypeHash := hash rawInstType
   let instType ← instantiateMVars (← inferType inst)
   let propHash := hash prop
   let instHash := hash inst
@@ -66,7 +71,7 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let config ← getConfig
   let lctx ← getLCtx
   if ((reprStr prop).splitOn "180982").length > 1 then
-    IO.eprintln s!"PART235 FINGERPRINT prop={propHash} inst={instHash} instType={instTypeHash}"
+    IO.eprintln s!"PART235 FINGERPRINT rawProp={rawPropHash} prop={propHash} rawInst={rawInstHash} inst={instHash} rawInstType={rawInstTypeHash} instType={instTypeHash}"
     IO.eprintln s!"PART235 CONTEXT transparency={transparency} config={reprStr config} lctx.numIndices={lctx.numIndices} fvars={lctx.getFVarIds.size}"
     (← IO.getStderr).flush
   if ((reprStr prop).splitOn "180982").length > 1 then
@@ -95,6 +100,14 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
     IO.eprintln "PART235 TRACE before isDefEq; options snapshot captured (Lean.Options has no Repr instance)"
     IO.eprintln s!"PART235 TRACE actual proof type: {repr actualType}"
     IO.eprintln s!"PART235 TRACE expected type: {repr expected}"
+    (← IO.getStderr).flush
+  let reducibleResult ← withReducible <| isDefEq actualType expected
+  let allResult ← withTransparency .all <| isDefEq actualType expected
+  if ((reprStr prop).splitOn "180982").length > 1 then
+    IO.eprintln s!"PART235 TRACE transparencyTests reducible={reducibleResult} all={allResult}"
+    IO.eprintln s!"PART235 TRACE rawProp={repr rawProp}"
+    IO.eprintln s!"PART235 TRACE rawInst={repr instRaw}"
+    IO.eprintln s!"PART235 TRACE rawInstType={repr rawInstType}"
     (← IO.getStderr).flush
   let isDefEqResult ← isDefEq actualType expected
   if ((reprStr prop).splitOn "180982").length > 1 then
