@@ -56,6 +56,22 @@ private def checkProof (prop : Expr) : MetaM Expr := do
     throwError "constructed proof has unexpected type {← inferType proof}; expected {prop}"
   pure proof
 
+/-- Build the proof term without asking Meta.isDefEq to validate its type.
+    addDecl below delegates the final acceptance decision to the kernel. -/
+private def directKernelProof (prop : Expr) : MetaM Expr := do
+  let prop ← instantiateMVars prop
+  let inst ← synthInstance (mkApp (mkConst ``Decidable) prop)
+  let decideProp := mkAppN (mkConst ``decide) #[prop, inst]
+  let hdecide ← mkEqRefl (mkConst ``Bool.true)
+  pure <| mkAppN (mkConst ``of_decide_eq_true) #[prop, inst, hdecide]
+
+/-- Same depth-first midpoint order as checkTreeProof: children before parent. -/
+private partial def midpointOrder (lo hi : Nat) : List Nat :=
+  if lo >= hi then []
+  else
+    let m := (lo + hi) / 2
+    midpointOrder lo m ++ midpointOrder (m + 1) hi ++ [m]
+
 private def parseNatList (s : String) : List Nat :=
   (s.splitOn " ").filterMap String.toNat?
 
@@ -107,6 +123,46 @@ elab "#runRealNodeMRE" : command => do
       IO.eprintln s!"{label}: RSS after addDecl: {← currentRssKiB}"
       (← IO.getStderr).flush
       logInfo m!"{label}: kernel declaration accepted for Rup.checkNode {key}"
+    -- Direct kernel test: bypass the Meta.isDefEq preflight entirely.
+    if key == 180982 then
+      let direct ← liftMetaM <| directKernelProof prop
+      addDecl <| .thmDecl
+        { name := `Scratch.directKernel180982, levelParams := [], type := prop, value := direct }
+      IO.eprintln "DIRECT KERNEL: accepted node 180982 without Meta.isDefEq preflight"
+      (← IO.getStderr).flush
+
+
+
+elab "#runAccumulatedPrefixMRE" : command => do
+  liftTermElabM do
+    let lines := (← IO.FS.readFile "certs/gt2_8_3.txt").splitOn "\\n"
+    let db := mkConst `Net.cgt2_8_3.db
+    let targetIdx := 12573
+    let order := midpointOrder 12564 12616
+    IO.eprintln s!"ACCUMULATED PREFIX: {order.length} midpoint nodes, target position={order.takeWhile (· != targetIdx) |>.length}"
+    (← IO.getStderr).flush
+    for idx in order do
+      let fields := (lines[idx]!).splitOn ";"
+      let (key, cls, hints) ←
+        match fields with
+        | [k, c, h] =>
+          match k.toNat? with
+          | some key => pure (key, parseNatList c, parseNatList h)
+          | none => throwError "invalid key on accumulated row {idx}"
+        | _ => throwError "malformed accumulated row {idx}"
+      let prop ← mkEq
+        (mkApp4 (mkConst ``Rup.checkNode) db (mkNatLit key) (toExpr cls) (toExpr hints))
+        (mkConst ``Bool.true)
+      if idx == targetIdx then
+        IO.eprintln s!"ACCUMULATED PREFIX: testing target 180982 after {order.takeWhile (· != targetIdx) |>.length} prior declarations"
+        (← IO.getStderr).flush
+      let proof ← liftMetaM <| checkProof prop
+      let declName := `Scratch ++ Name.mkSimple s!"accumulated_{idx}"
+      addDecl <| .thmDecl { name := declName, levelParams := [], type := prop, value := proof }
+      if idx == targetIdx then
+        IO.eprintln "ACCUMULATED PREFIX: target 180982 accepted after exact depth-first prefix"
+        (← IO.getStderr).flush
+        break
 
 set_option maxRecDepth 1000000 in
-#runRealNodeMRE
+#runRealNodeMRE\n#runAccumulatedPrefixMRE
