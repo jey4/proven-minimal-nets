@@ -70,7 +70,7 @@ private meta def explicitDecideProof (prop : Expr) : MetaM Expr := do
   let actualType ← inferType hdecide
   let opts ← getOptions
   if ((reprStr prop).splitOn "180982").length > 1 then
-    IO.eprintln s!"PART235 TRACE before isDefEq; options={reprStr opts}"
+    IO.eprintln "PART235 TRACE before isDefEq; options snapshot captured (Lean.Options has no Repr instance)"
     IO.eprintln s!"PART235 TRACE actual proof type: {repr actualType}"
     IO.eprintln s!"PART235 TRACE expected type: {repr expected}"
     (← IO.getStderr).flush
