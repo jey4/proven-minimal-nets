@@ -30,7 +30,7 @@ theorem forall_mem_cons_of {α} {P : α → Prop} {a : α} {l : List α} (h : P 
   List.forall_mem_cons.mpr ⟨h, t⟩
 
 /-- Every `(n, w)` pair with a regenerated UNSAT certificate in `certs/`: parity `n` for
-`n = 3, 4, 5`, every width `w` from 1 up to (but not including) the width-minimal network. -/
+`n = 3, 4, 5`, every width `w` from `1` up to (but not including) the width-minimal network. -/
 def cases : List (Nat × Nat) :=
   [(3, 1), (3, 2), (4, 1), (4, 2), (4, 3), (5, 1), (5, 2), (5, 3)]
 
