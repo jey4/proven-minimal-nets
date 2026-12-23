@@ -2,7 +2,7 @@ name: Lean CI
 
 on:
   push:
-    branches: ["main", "palomar/**", "research/comparison-expansion"]
+    branches: ["main", "palomar/**", "research/**"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -59,15 +59,18 @@ jobs:
           ) &
           watchdog=$!
           trap 'kill "$watchdog" 2>/dev/null || true' EXIT
-          echo "Generate independently checked LRAT chunk modules from the actual certificate row count"
-          python3 experiments/generate_lrat_chunks.py
+          echo "Generate the block-wise certificate pipeline from the actual certificates"
+          python3 experiments/emit_data_module.py gt2 8 3
+          python3 experiments/emit_orig_pipeline.py gt2 8 3 --groups 11
+          python3 experiments/emit_check_pipeline.py gt2 8 3 --limit 105
           PART_COUNT=$(find Net/Certs -maxdepth 1 -name 'Tgt2_8_3_Part*.lean' | wc -l)
           if [[ "$PART_COUNT" -eq 0 ]]; then
             echo "::error::LRAT chunk generator produced no fragment modules"
             exit 1
           fi
-          if [[ ! -s Net/Certs/Tgt2_8_3_Data.lean || ! -s Net/Certs/Tgt2_8_3_Assemble.lean ]]; then
-            echo "::error::LRAT data or assembly module is missing"
+          if [[ ! -s Net/Certs/Tgt2_8_3_Data.lean || ! -s Net/Certs/Tgt2_8_3_Assemble.lean \
+              || ! -s Net/Certs/Tgt2_8_3OrigCompose.lean ]]; then
+            echo "::error::LRAT data, orig-compose or assembly module is missing"
             exit 1
           fi
           echo "Generated $PART_COUNT LRAT fragments"
@@ -76,6 +79,13 @@ jobs:
           # --jobs flag; separate invocations enforce serial compilation and cap peak RSS.
           {
             /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Data
+            for group in $(seq -w 0 10); do
+              echo "[$(date -u --iso-8601=seconds)] Kernel-checking Orig group $group"
+              timeout --signal=TERM --kill-after=30s 8m /usr/bin/time -v \
+                lake build "Net.Certs.Tgt2_8_3OrigG${group}"
+            done
+            echo "Composing the block-chain subsequence fact"
+            /usr/bin/time -v lake build Net.Certs.Tgt2_8_3OrigCompose
             for part in $(seq -w 0 $((PART_COUNT - 1))); do
               echo "[$(date -u --iso-8601=seconds)] Kernel-checking LRAT fragment $part/$((PART_COUNT - 1))"
               # A single pathological fragment must not consume the entire six-hour job.
@@ -85,8 +95,26 @@ jobs:
                 lake build "Net.Certs.Tgt2_8_3_Part$part"
               echo "[$(date -u --iso-8601=seconds)] Completed LRAT fragment $part"
             done
-            echo "Assembling and checking the complete comparator theorem"
+            echo "Assembling and checking the focused 8-input comparator theorem"
             /usr/bin/time -v lake build Net.Compare8
+            echo "Printing axiom dependencies of the assembled certificate facts"
+            /usr/bin/time -v lake build Net.Certs.Tgt2_8_3_Axioms
+            echo "Kernel-checking the remaining comparator certificates"
+            for cert in Tgt2_4_1 Tsumhigh_4_1 Tgt2_6_1 Tgt2_6_2 Tsumhigh_6_1 Tsumhigh_6_2; do
+              echo "[$(date -u --iso-8601=seconds)] Kernel-checking certificate $cert"
+              timeout --signal=TERM --kill-after=30s 8m /usr/bin/time -v \
+                lake build "Net.Certs.$cert"
+            done
+            echo "Kernel-checking the parity certificates"
+            for cert in C31 C32 C41 C42 C43 C51 C52 C53; do
+              echo "[$(date -u --iso-8601=seconds)] Kernel-checking certificate $cert"
+              timeout --signal=TERM --kill-after=30s 8m /usr/bin/time -v \
+                lake build "Net.Certs.$cert"
+            done
+            echo "Assembling the aggregate comparator theorem and the submission modules"
+            timeout --signal=TERM --kill-after=60s 20m /usr/bin/time -v lake build Net.Compare
+            timeout --signal=TERM --kill-after=60s 20m /usr/bin/time -v lake build Challenge
+            timeout --signal=TERM --kill-after=60s 20m /usr/bin/time -v lake build Solution
           } 2>&1 | tee kernel-check.log
           echo "Full comparator minimality theorem build finished: $(date -u --iso-8601=seconds)"
           free -h
@@ -102,8 +130,72 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  palomar-preflight:
+  artifact-commit:
     needs: build
+    # The kernel-check job regenerates every certificate and pipeline module
+    # from the Lean exporter + CaDiCaL output; commit those artifacts back so
+    # the branch is self-contained and a fresh clone can `lake build Solution`
+    # directly, without rerunning the generators.
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    outputs:
+      committed: ${{ steps.artifacts.outputs.committed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Restore Lake build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .lake/build
+            .lake/packages/*/.lake/build
+          key: lean-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+      - name: Build CNF exporter
+        timeout-minutes: 15
+        run: lake build export
+      - name: Export original comparator CNFs
+        run: lake exe export gt2 8 1 2 3
+      - name: Install CaDiCaL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cadical
+      - name: Regenerate certificates and the block-wise pipeline
+        run: |
+          python3 gen_certs.py gt2_8_1 gt2_8_2 gt2_8_3
+          python3 experiments/emit_data_module.py gt2 8 3
+          python3 experiments/emit_orig_pipeline.py gt2 8 3 --groups 11
+          python3 experiments/emit_check_pipeline.py gt2 8 3 --limit 105
+      - name: Commit regenerated artifacts if the tree is not self-contained
+        id: artifacts
+        run: |
+          git config user.name "certbot"
+          git config user.email "actions@github.com"
+          git add Net/Certs certs
+          git add cnf/*.map
+          if git log -1 --pretty=%s | grep -q "Commit the kernel-checked certificate artifacts"; then
+            # At most one artifact commit per manual push; never loop.
+            git diff --cached --quiet || echo "::warning::regenerated artifacts differ from the last committed set"
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+          elif git diff --cached --quiet; then
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Commit the kernel-checked certificate artifacts"
+            git push
+            echo "committed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  palomar-preflight:
+    needs: [build, artifact-commit]
+    # Verify the submission only once the branch is self-contained: either the
+    # artifacts were already committed, or this run did not push (PR/dispatch).
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.artifact-commit.outputs.committed != 'true' }}
     uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@371b10270cd842146ac1d535cfa756092da526ff
     with:
       repository: ${{ github.repository }}
