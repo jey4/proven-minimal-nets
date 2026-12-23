@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent brute-force check of the SAT model for `a > b` on 4-bit operands
 (n = 8 inputs: a = low 4 bits of x, b = high 4 bits), evaluated with exactly the
-4 semantics of Net/Core.lean:
+semantics of Net/Core.lean:
 
     neuron(z)  = 1  iff  theta <= sum_i w_i * z_i
     net(x)     = output(hidden_0(x), ..., hidden_{w-1}(x))
