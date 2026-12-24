@@ -433,7 +433,7 @@ private meta partial def checkTreeProofKernel (pre : Name) (db : Expr)
     let hn ← kernelTrueFact nc
     let pf := mkAppN (mkConst ``Rup.checkTree_node)
       #[db, k, c, h, lt, rt, hn, lp, rp]
-    return (mkApp5 (mkConst ``Rup.Db.node) k c h lt rt, pf)
+    return (mkApp5 (mkConst ``Rup.Db.node) k c h lt rt), pf)
 
 elab "check_full_task " task:ident n:num w:num : command => do
   let task := task.getId
@@ -593,18 +593,23 @@ consumes the needle down to a known drop offset (or exhausts it inside the
 block). The Python match plan that picks the offsets is untrusted: the kernel
 alone reduces `subseqChunk` against the shared, imported database constant. -/
 
-/-- One block of `encode n w f`, as addressed by the Orig step commands. -/
+/-- One block of `encode n w f`, as addressed by the Orig step commands.
+The block tag is a plain identifier (`hidden`/`input`/`output`/`truelit`), not a
+parser keyword: `syntax "hidden" num ...` registers `hidden` in the *global* token
+table that every importing module inherits, which breaks all downstream uses of
+`hidden` and `output` as identifiers — e.g. the `where` clauses of the `Network`
+structure instances in `Net.Compare`/`Net.Compare8`. The surface syntax of the
+Orig step commands is unchanged. -/
 declare_syntax_cat origBlock
-syntax "hidden" num : origBlock
-syntax "output" : origBlock
-syntax "input" num : origBlock
-syntax "truelit" : origBlock
+syntax ident num : origBlock
+syntax ident : origBlock
 
 /-- How one Orig step ends: the needle survives with a new drop offset, or it
-runs out inside the block. -/
+runs out inside the block. Same identifier discipline as `origBlock`: `to` and
+`exhausted` must not become global keywords either. -/
 declare_syntax_cat origStepEnd
-syntax "to" num : origStepEnd
-syntax "exhausted" : origStepEnd
+syntax ident num : origStepEnd
+syntax ident : origStepEnd
 
 elab "orig_step_task " task:ident n:num w:num b:num "(" blk:origBlock ")"
     kIn:num fin:origStepEnd : command => do
@@ -615,25 +620,33 @@ elab "orig_step_task " task:ident n:num w:num b:num "(" blk:origBlock ")"
   let kIn := kIn.getNat
   let kOut ←
     match fin with
-    | `(origStepEnd| to $k:num) => pure (some k.getNat)
-    | `(origStepEnd| exhausted) => pure none
+    | `(origStepEnd| $e:ident $k:num) =>
+        if e.getId == `to then pure (some k.getNat)
+        else throwError "unknown step end"
+    | `(origStepEnd| $e:ident) =>
+        if e.getId == `exhausted then pure none
+        else throwError "unknown step end"
     | _ => throwError "unknown step end"
   let nLit := mkNatLit n
   let wLit := mkNatLit w
   -- the block expression, mirroring emit_orig_pipeline.block_src
   let block : Expr ←
     match blk with
-    | `(origBlock| hidden $j:num) =>
-        pure <| mkApp2 (mkConst ``Net.hiddenShape) nLit (mkNatLit j.getNat)
-    | `(origBlock| output) =>
-        pure <| mkApp (mkConst ``Net.outputShape) wLit
-    | `(origBlock| input $x:num) =>
-        pure <| mkApp4 (mkConst ``Net.inputBlock) nLit wLit (taskExpr task nLit)
-          (mkNatLit x.getNat)
-    | `(origBlock| truelit) =>
-        liftTermElabM <| do
-          let lit ← mkListLit (mkConst ``Nat) [mkConst ``Net.trueLit]
-          mkListLit (mkConst ``Rup.Clause) [lit]
+    | `(origBlock| $tag:ident $j:num) =>
+        match tag.getId with
+        | `hidden => pure <| mkApp2 (mkConst ``Net.hiddenShape) nLit (mkNatLit j.getNat)
+        | `input =>
+            pure <| mkApp4 (mkConst ``Net.inputBlock) nLit wLit (taskExpr task nLit)
+              (mkNatLit j.getNat)
+        | _ => throwError "unknown block"
+    | `(origBlock| $tag:ident) =>
+        match tag.getId with
+        | `output => pure <| mkApp (mkConst ``Net.outputShape) wLit
+        | `truelit =>
+            liftTermElabM <| do
+              let lit ← mkListLit (mkConst ``Nat) [mkConst ``Net.trueLit]
+              mkListLit (mkConst ``Rup.Clause) [lit]
+        | _ => throwError "unknown block"
     | _ => throwError "unknown block"
   liftTermElabM do
     let pre := `Net ++ Name.mkSimple s!"c{task}_{n}_{w}"

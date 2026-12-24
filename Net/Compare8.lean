@@ -1,10 +1,4 @@
 module
-/-
-Focused formalization of the 4-bit unsigned comparator lower bound.
-This module intentionally imports only the width-3 LRAT certificate needed for the
-lower bound: padding embeds every narrower network into width 3, so separate
-UNSAT certificates for widths 1 and 2 are mathematically redundant.
--/
 public import Net.Core
 public import Net.CertsLoader
 public import Net.Encode
@@ -84,6 +78,10 @@ def gt2Net8_4 : Network 8 4 where
         by decide, 1⟩
   output := ⟨fun j => if j = 2 then -1 else 1, by decide, 1⟩
 
+-- 256 kernel-checked inputs: the bounded-universal decider nests linearly in the
+-- bound, so the default recursion depth (512) is exceeded; same option the
+-- generated Orig step modules use.
+set_option maxRecDepth 1000000 in
 theorem gt2Net8_4_computes :
     gt2Net8_4.Computes (fun x => gt2 4 x) := by
   unfold Network.Computes
