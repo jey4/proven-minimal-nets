@@ -433,7 +433,7 @@ private meta partial def checkTreeProofKernel (pre : Name) (db : Expr)
     let hn ← kernelTrueFact nc
     let pf := mkAppN (mkConst ``Rup.checkTree_node)
       #[db, k, c, h, lt, rt, hn, lp, rp]
-    return (mkApp5 (mkConst ``Rup.Db.node) k c h lt rt), pf)
+    return (mkApp5 (mkConst ``Rup.Db.node) k c h lt rt, pf)
 
 elab "check_full_task " task:ident n:num w:num : command => do
   let task := task.getId
