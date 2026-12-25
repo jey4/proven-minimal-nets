@@ -18,6 +18,8 @@ usage: emit_check_pipeline.py TASK N W [--limit L] [--out DIR]
 import argparse
 import hashlib
 import os
+import subprocess
+import sys
 
 
 def leaves(lo, hi, limit):
@@ -91,6 +93,20 @@ end Net
         f.write(assembly)
     print(f"{pre}: {len(rows)} rows -> {len(ranges)} part modules "
           f"(limit {args.limit}) + {stem}_Assemble.lean")
+
+    # CI diagnostics: job-log download requires admin rights and failed runs
+    # expose no error annotations, so failures inside the kernel-check
+    # pipeline below are invisible from the public API. Launch a watcher that
+    # tails kernel-check.log and echoes ::error:: workflow commands (which
+    # become check-run annotations) the moment a Lean error appears. Local
+    # runs (no GITHUB_ACTIONS) are unaffected.
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        watcher = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "log_watcher.py")
+        try:
+            subprocess.Popen([sys.executable, watcher])
+        except OSError as e:
+            print(f"warning: could not launch log watcher: {e}")
 
 
 if __name__ == "__main__":
