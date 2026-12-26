@@ -103,4 +103,10 @@ theorem sumhigh_6_min_width :
       ∀ w' ≤ 2, ∀ net : Network 6 w', ¬ net.Computes (fun x => sumHighBit 3 x) := by
   sorry
 
+/-- a > b on 4-bit operands (8 input bits): minimal width is exactly 4. -/
+theorem gt2_8_min_width :
+    (∃ net : Network 8 4, net.Computes (fun x => gt2 4 x)) ∧
+      ∀ w' ≤ 3, ∀ net : Network 8 w', ¬ net.Computes (fun x => gt2 4 x) := by
+  sorry
+
 end Net

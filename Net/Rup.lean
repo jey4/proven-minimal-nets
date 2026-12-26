@@ -230,6 +230,55 @@ theorem subseq_eq_legacy (tab : Tab) :
           · simpa [subseq, subseqChunk, subseqLegacy, h] using
               (ih (c :: cs))
 
+/-! ### Block-wise subsequence scanning
+
+The Orig pipeline consumes the encoding block by block: `scanBlocks` threads the
+unmatched source clauses (the needle) through a chain of target blocks. -/
+
+/-- Scan the needle through a chain of blocks. The scan succeeds (`none`) as
+soon as the needle runs out inside a block. -/
+def scanBlocks (tab : Tab) (ns : List Clause) : List (List Clause) → Option (List Clause)
+  | [] => some ns
+  | b :: bs =>
+      match subseqChunk tab ns b with
+      | none => none
+      | some ns' => scanBlocks tab ns' bs
+
+/-- Scanning a block chain is scanning the flattened chain. -/
+theorem scanBlocks_eq (tab : Tab) (ns : List Clause) (bs : List (List Clause)) :
+    scanBlocks tab ns bs = subseqChunk tab ns (bs.flatMap id) := by
+  induction bs generalizing ns with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [scanBlocks, List.flatMap_cons, subseqChunk_append, ih, id_eq]
+
+/-- One step of the block scan, restated for `rw`: consume `block`, carry the
+kernel-checked remainder into the scan of `rest`. -/
+theorem scanBlocks_step {tab : Tab} {ns block : List Clause}
+    {rest : List (List Clause)} {step : List Clause}
+    (h : subseqChunk tab ns block = some step) :
+    scanBlocks tab ns (block :: rest) = scanBlocks tab step rest := by
+  simp only [scanBlocks, h]
+
+/-- The needle runs out inside a block: the scan succeeds, whatever blocks
+follow the exhausting one (the greedy match can finish before the chain's
+end — e.g. all original clauses already consumed by an early input block). -/
+theorem scanBlocks_none {tab : Tab} {ns block : List Clause}
+    {rest : List (List Clause)}
+    (h : subseqChunk tab ns block = none) :
+    scanBlocks tab ns (block :: rest) = none := by
+  simp only [scanBlocks, h]
+
+/-- A block-chain scan that exhausts the needle proves the subsequence
+property for the flattened chain. -/
+theorem subseq_of_scanBlocks {tab : Tab} {ns ts : List Clause}
+    {bs : List (List Clause)} (hflat : bs.flatMap id = ts)
+    (hscan : scanBlocks tab ns bs = none) : subseq tab ns ts = true := by
+  have h : subseqChunk tab ns ts = none := by
+    rw [← hflat, ← scanBlocks_eq]
+    exact hscan
+  simp [subseq, h]
+
 /-! ### Soundness -/
 
 theorem litTrue_neg (τ : Nat → Bool) (l : Nat) : litTrue τ (neg l) = !litTrue τ l := by

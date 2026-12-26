@@ -9,7 +9,8 @@
     "Net.gt2_4_min_width",
     "Net.sumhigh_4_min_width",
     "Net.gt2_6_min_width",
-    "Net.sumhigh_6_min_width"
+    "Net.sumhigh_6_min_width",
+    "Net.gt2_8_min_width"
   ],
   "definition_names": [],
   "permitted_axioms": [
