@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Lean-4.33.1-0969da?style=flat-square" alt="Lean 4.33.1">
+  <img src="https://img.shields.io/badge/Lean-4.35.0--rc2-0969da?style=flat-square" alt="Lean 4.35.0-rc2">
   <img src="https://img.shields.io/badge/sorry-0-1a7f37?style=flat-square" alt="0 sorry">
   <img src="https://img.shields.io/badge/axioms-propext%20·%20choice%20·%20Quot.sound-8250df?style=flat-square" alt="standard axioms only">
   <img src="https://img.shields.io/badge/native__decide-none-8250df?style=flat-square" alt="no native_decide">
@@ -50,6 +50,7 @@ correct on all `2ⁿ` inputs.
 | majority | any `n ≥ 1` | **1** | 1 | 1.0 |
 | `a > b`, 2-bit operands | 4 | **2** | 2 | 1.0 |
 | `a > b`, 3-bit operands | 6 | **3** | 4 | 1.33 |
+| `a > b`, 4-bit operands | 8 | **4** | — | — †† |
 | high bit of `a + b`, 2-bit operands | 4 | **2** | 2 | 1.0 |
 | high bit of `a + b`, 3-bit operands | 6 | **3** | 3 | 1.0 |
 
@@ -58,7 +59,9 @@ end with an exactly correct network. Majority was trained for `n = 3, 5, 7`.
 
 ‡ A width-5 network is proved correct and widths ≤ 3 are ruled out. Width 4 is ruled out by SAT,
 but its 162k-step certificate has not been kernel-checked (it did not fit in 8 GB of memory).<br>
-† Uses `w_min = 5` from SAT search.
+† Uses `w_min = 5` from SAT search.<br>
+†† The 8-input comparator has not been trained yet; the proved minimum is the headline result of
+the newest bound (see below).
 
 <p align="center">
   <picture>
@@ -75,6 +78,7 @@ but its 162k-step certificate has not been kernel-checked (it did not fit in 8 G
 | `parity5_width_bounds` | a width-5 network computes 5-bit parity; none of width ≤ 3 does |
 | `majority_min_width` | for every `n ≥ 1`, one hidden neuron suffices |
 | `gt2_4_min_width`, `gt2_6_min_width` | `a > b`: minimum width 2 and 3 |
+| `gt2_8_min_width` | **`a > b` on 4-bit operands (8 inputs): minimum width 4** |
 | `sumhigh_4_min_width`, `sumhigh_6_min_width` | high bit of `a + b`: minimum width 2 and 3 |
 | `no_net2_parity_everywhere`, `no_net3_parity_everywhere` | width ≤ 2 (≤ 3) fails for parity of **every** size ≥ 3 (≥ 4) |
 
@@ -82,6 +86,16 @@ The statements are collected in [`Challenge.lean`](Challenge.lean) and proved in
 [`Solution.lean`](Solution.lean). Every theorem is `sorry`-free and depends only on
 `propext`, `Classical.choice` and `Quot.sound`. The parity and majority witness networks are
 proved correct for **all** `n`, not case by case.
+
+The 4-bit comparator bound is the largest kernel-checked certificate here: the
+width-3 UNSAT refutation has 53 868 LRAT rows, split into 512 independently
+compiled `Part` modules plus 11 block-wise `Orig` groups (the subsequence side),
+assembled into `cgt2_8_3.unsat : UnsatFor (fun n x => gt2 (n / 2) x) (8, 3)`; a
+zero-padding argument extends it to every width ≤ 3, and an explicitly verified
+width-4 network witnesses the upper bound. The pipeline generators are
+`experiments/emit_{data_module,orig_pipeline,check_pipeline}.py`; the witness
+weights are independently checked by `experiments/verify_gt4_witness.py` and
+`experiments/WitnessProbe.lean`.
 
 ## How it works
 
@@ -176,7 +190,9 @@ cd train && bash run_grid.sh && python3 plot_success_vs_width.py        # traini
 ```
 
 Peak memory for the largest checked certificate is about 2 GB. `Net/Certs/C54.lean` (5-bit
-parity, width 4) is included but not built.
+parity, width 4) is included but not built. The 4-bit comparator pipeline (53 868 rows)
+compiles every module in well under 4 GB because the assembly declares separator
+levels as constants instead of inlining the database.
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -187,7 +203,8 @@ parity, width 4) is included but not built.
 | `Net/Core.lean` | the network class and `Computes` |
 | `Net/Encode.lean` | tasks (`parity`, `majority`, `gt2`, `sumHighBit`) and the CNF encoding |
 | `Net/Sound.lean`, `Net/*Sound.lean`, `Net/Idx.lean`, `Net/Lookup.lean`, `Net/GenCount.lean`, `Net/CountBridge.lean` | soundness of the encoding |
-| `Net/Rup.lean`, `Net/CertsLoader.lean`, `Net/Certs/` | RUP checker and kernel-checked certificates |
+| `Net/Rup.lean`, `Net/CertsLoader.lean`, `Net/Certs/` | RUP checker, block-chain scanner and kernel-checked certificates |
+| `experiments/emit_{data_module,orig_pipeline,check_pipeline}.py` | generators of the block-wise certificate pipeline |
 | `Net/Main.lean`, `Net/Majority.lean`, `Net/Compare.lean` | witness networks and main theorems |
 | `Net/Restrict.lean` | projection lemma |
 | `Challenge.lean`, `Solution.lean`, `formalization.yaml`, `comparator.json` | statements and metadata |

@@ -1,10 +1,4 @@
 module
-/-
-Focused formalization of the 4-bit unsigned comparator lower bound.
-This module intentionally imports only the width-3 LRAT certificate needed for the
-lower bound: padding embeds every narrower network into width 3, so separate
-UNSAT certificates for widths 1 and 2 are mathematically redundant.
--/
 public import Net.Core
 public import Net.CertsLoader
 public import Net.Encode
@@ -62,25 +56,32 @@ theorem no_net_le_width_for {n w : Nat} (f : Nat → Nat → Bool)
   have hsat := encode_sat (padNet net hw') hn hw (f n) hc2
   exact h (τOf (padNet net hw')) hsat
 
-/-- Explicit width-4 network for strict unsigned comparison of two 4-bit operands. -/
+/-- Explicit width-4 network for strict unsigned comparison of two 4-bit operands.
+Weights decoded from the SAT model and verified independently over all 256
+inputs in Python (experiments/verify_gt4_witness.py, zero mismatches). -/
 def gt2Net8_4 : Network 8 4 where
   hidden := fun j =>
     if j = 0 then
-      ⟨fun i => if i = 3 then 1 else if i = 6 then -1 else if i = 7 then -1 else 0,
-        by decide, 0⟩
+      ⟨fun i => if i = 0 then -1 else if i = 1 then 1 else if i = 2 then -1
+          else if i = 3 then 1 else if i = 4 then 1 else if i = 5 then -1
+          else if i = 6 then 1 else -1,
+        by decide, 2⟩
     else if j = 1 then
-      ⟨fun i => if i = 2 then -1 else if i = 3 then -1 else if i = 7 then 1 else 0,
-        by decide, 0⟩
-    else if j = 2 then
-      ⟨fun i => if i = 0 ∨ i = 3 ∨ i = 5 ∨ i = 6 then 1
-        else if i = 1 ∨ i = 2 ∨ i = 4 ∨ i = 7 then -1 else 0,
-        by decide, -1⟩
-    else
-      ⟨fun i => if i = 0 ∨ i = 1 ∨ i = 3 ∨ i = 6 then 1
-        else if i = 2 ∨ i = 4 ∨ i = 5 ∨ i = 7 then -1 else 0,
+      ⟨fun i => if i = 3 then -1 else if i = 4 then -1 else if i = 5 then -1
+          else if i = 6 then -1 else 1,
         by decide, 1⟩
-  output := ⟨fun j => if j = 0 ∨ j = 3 then 1 else -1, by decide, 0⟩
+    else if j = 2 then
+      ⟨fun i => if i = 3 then -1 else if i = 6 then 1 else if i = 7 then 1 else 0,
+        by decide, 1⟩
+    else
+      ⟨fun i => if i = 2 then 1 else if i = 3 then 1 else if i = 7 then -1 else 0,
+        by decide, 1⟩
+  output := ⟨fun j => if j = 2 then -1 else 1, by decide, 1⟩
 
+-- 256 kernel-checked inputs: the bounded-universal decider nests linearly in the
+-- bound, so the default recursion depth (512) is exceeded; same option the
+-- generated Orig step modules use.
+set_option maxRecDepth 1000000 in
 theorem gt2Net8_4_computes :
     gt2Net8_4.Computes (fun x => gt2 4 x) := by
   unfold Network.Computes

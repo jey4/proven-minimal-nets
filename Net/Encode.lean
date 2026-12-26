@@ -123,4 +123,23 @@ def encode (n w : Nat) (f : Nat → Bool) : List Clause :=
     outputActivation w x (f x)) ++
   [[trueLit]]
 
+/-- One input block of `encode n w f`: the clauses describing every hidden
+activation and the output activation on input `x`. Shared by the generated
+Orig step modules, which scan the encoding block by block. -/
+def inputBlock (n w : Nat) (f : Nat → Bool) (x : Nat) : List Clause :=
+  (List.range w).flatMap (fun j => hiddenActivation n j x) ++ outputActivation w x (f x)
+
+/-- The encoding as an explicit chain of blocks: `w` hidden-shape blocks, the
+output-shape block, one block per input, and the final `[trueLit]` unit block.
+This is the block-level view the Orig pipeline scans; `encode_eq_blockChain`
+connects it to the flat clause list without ever flattening in a proof. -/
+def blockChain (n w : Nat) (f : Nat → Bool) : List (List Clause) :=
+  (List.range w).map (hiddenShape n) ++ [outputShape w] ++
+  (List.range (2 ^ n)).map (fun x => inputBlock n w f x) ++ [[[trueLit]]]
+
+/-- `encode` is the flattened block chain. -/
+theorem encode_eq_blockChain (n w : Nat) (f : Nat → Bool) :
+    encode n w f = (blockChain n w f).flatMap id := by
+  simp [encode, inputBlock, blockChain, List.flatMap_append, List.flatMap]
+
 end Net

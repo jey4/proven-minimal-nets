@@ -8,8 +8,10 @@ project:
     networks with weights in {-1,0,1} and integer thresholds, together with
     empirical comparisons against straight-through-estimator training.
     Exact minima are proved for 3- and 4-bit parity, majority for every
-    positive input size, and comparison and addition-carry tasks on 2- and
-    3-bit operands. For 5-bit parity, the formalization proves a width-5
+    positive input size, comparison on 2-, 3- and 4-bit operands, and
+    addition-carry tasks on 2- and 3-bit operands. The 4-bit-operand
+    comparison lower bound is the largest kernel-checked LRAT certificate
+    here (53 868 rows). For 5-bit parity, the formalization proves a width-5
     construction and excludes widths at most 3; it does not claim the
     unresolved width-4 exclusion.
   authors:
@@ -34,10 +36,10 @@ sources:
 status:
   scope: >-
     Exact minimal widths are formalized for parity with 3 and 4 inputs,
-    majority for every n >= 1, and the stated comparator and addition-carry
-    tasks with 4 and 6 input bits. For 5-bit parity, width 5 is witnessed
-    and widths <= 3 are excluded; width 4 remains unresolved in the
-    kernel-checked development. The conjecture that parity requires width n
+    majority for every n >= 1, comparison with 4, 6 and 8 input bits, and
+    addition-carry with 4 and 6 input bits. For 5-bit parity, width 5 is
+    witnessed and widths <= 3 are excluded; width 4 remains unresolved in
+    the kernel-checked development. The conjecture that parity requires width n
     for every n is not proved. Training measurements are empirical and are
     not Lean theorems.
   sorry_count: 0
@@ -132,6 +134,11 @@ alignment:
       module: "Challenge"
       status: "proved"
       note: "Exact minimum width 3 for 3-bit operands."
+    - source: "Exact minimum width for comparison"
+      lean: "Net.gt2_8_min_width"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact minimum width 4 for 4-bit operands (8 input bits); lower bound replayed from a 53 868-row width-3 LRAT refutation split into 512 kernel-checked fragment modules."
 
 acknowledgements: >-
   Lean 4, Mathlib, CaDiCaL, and PyTorch. The README credits Claude for the
