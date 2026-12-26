@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 cnf/*.lrat
 build/
+kernel-check.log
