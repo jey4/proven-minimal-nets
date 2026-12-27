@@ -14,10 +14,10 @@ def majority (n x : Nat) : Bool :=
 
 /-- a > b, where x packs a into its low k bits and b into the next k. -/
 def gt2 (k x : Nat) : Bool :=
-  (x % 2 ^ k) > ((x / 2 ^ k) % 2 ^ k)
+  (x % Nat.pow 2 k) > ((x / Nat.pow 2 k) % Nat.pow 2 k)
 
 /-- Carry-out bit of adding the two packed k-bit operands. -/
 def sumHighBit (k x : Nat) : Bool :=
-  (((x % 2 ^ k) + (x / 2 ^ k) % 2 ^ k) >>> k) &&& 1 = 1
+  (((x % Nat.pow 2 k) + (x / Nat.pow 2 k) % Nat.pow 2 k) >>> k) &&& 1 = 1
 
 end Net
