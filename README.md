@@ -231,10 +231,10 @@ headline theorem uses, run `lake build Net.AxiomsCheck`.
 
 ## Author and credits
 
-**Ivan Chupryna** chose the problem, the method and the architecture, and directed and reviewed all
-of the work. The project was carried out in an interactive agentic session with Claude
-(Anthropic): the SAT search, the certificate pipeline and all Lean proofs were written by Claude
-under Ivan Chupryna's direction. The figures and this page were also made with Claude.
+**Ivan Chupryna** is the author. The problem, the methods, the architecture, the SAT search and the
+training experiments are his own work. AI (Claude, Anthropic) helped him with the Lean part: the
+certificate checking and the proofs. The figures and the layout of this page were also made with
+Claude's help.
 
 Built on [Lean 4](https://lean-lang.org), [Mathlib](https://github.com/leanprover-community/mathlib4),
 [CaDiCaL](https://github.com/arminbiere/cadical) and [PyTorch](https://pytorch.org).

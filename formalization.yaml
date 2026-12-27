@@ -52,9 +52,8 @@ automation:
       models: ["Claude"]
       framework: "interactive agentic development"
       tool_setup: >-
-        SAT search with CaDiCaL; generated RUP/LRAT-style certificates;
-        Lean 4 kernel checking; PyTorch training with a straight-through
-        estimator.
+        AI assistance with the Lean 4 formalization: the RUP/LRAT certificate
+        checker and the proofs, checked by the Lean kernel.
       cost:
         wall_time: "Not tracked"
         spend_usd: "Subscription-based; not separately tracked"
@@ -72,10 +71,10 @@ automation:
   spend_usd: "Not separately tracked"
   notes: >-
     The author chose the research question, network architecture, proof
-    strategy, and experimental comparisons, and directed and reviewed the
-    agent-assisted implementation. The solver discovers models and
-    certificates; the formal lower-bound certificates are replayed and
-    checked by Lean's kernel.
+    strategy, and experimental comparisons, and carried out the SAT search and
+    training experiments. AI assistance (Claude) was used for the Lean
+    formalization. The solver discovers models and certificates; the formal
+    lower-bound certificates are replayed and checked by Lean's kernel.
 
 fidelity:
   divergences: >-
@@ -141,5 +140,5 @@ alignment:
       note: "Exact minimum width 4 for 4-bit operands (8 input bits); lower bound replayed from a 27 368-row width-3 LRAT refutation split into 489 kernel-checked fragment modules."
 
 acknowledgements: >-
-  Lean 4, Mathlib, CaDiCaL, and PyTorch. The README credits Claude for the
-  agent-assisted implementation under Ivan Chupryna's direction and review.
+  Lean 4, Mathlib, CaDiCaL, and PyTorch. The README credits Claude for
+  assistance with the Lean formalization, figures and page layout.
