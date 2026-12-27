@@ -14,6 +14,14 @@
   <b>Ivan Chupryna</b>
 </p>
 
+<p align="center">
+  <a href="#results">Results</a> ·
+  <a href="#the-4-neuron-comparator">The 4-neuron comparator</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#prior-work">Prior work</a> ·
+  <a href="#reproduce">Reproduce</a>
+</p>
+
 ---
 
 How small can a neural network be and still solve a task exactly? And when we train one with
@@ -94,15 +102,28 @@ proved correct for **all** `n`, not case by case.
 ## The 4-neuron comparator
 
 Is `a > b` for two 4-bit numbers? Four hidden threshold neurons answer it on all 256 inputs, and
-three cannot. In the table `+` is weight +1, `−` is weight −1, `·` is weight 0, and a neuron fires
-when its weighted sum reaches the threshold θ.
+three cannot.
+
+```mermaid
+flowchart LR
+    IN["8 input bits<br/>a₀ … a₃ , b₀ … b₃"] --> h0(("h₀<br/>θ = 2"))
+    IN --> h1(("h₁<br/>θ = 1"))
+    IN --> h2(("h₂<br/>θ = 1"))
+    IN --> h3(("h₃<br/>θ = 1"))
+    h0 -- "+1" --> OUT{{"a > b<br/>θ = 1"}}
+    h1 -- "+1" --> OUT
+    h2 -- "−1" --> OUT
+    h3 -- "+1" --> OUT
+```
+
+🟦 weight +1 · 🟥 weight −1 · ⬜ weight 0. A neuron fires when its weighted sum reaches the threshold θ.
 
 | neuron | a₀ | a₁ | a₂ | a₃ | b₀ | b₁ | b₂ | b₃ | θ | output weight |
 |:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| h₀ | − | + | − | + | + | − | + | − | 2 | + |
-| h₁ | + | + | + | − | − | − | − | + | 1 | + |
-| h₂ | · | · | · | − | · | · | + | + | 1 | − |
-| h₃ | · | · | + | + | · | · | · | − | 1 | + |
+| h₀ | 🟥 | 🟦 | 🟥 | 🟦 | 🟦 | 🟥 | 🟦 | 🟥 | 2 | 🟦 |
+| h₁ | 🟦 | 🟦 | 🟦 | 🟥 | 🟥 | 🟥 | 🟥 | 🟦 | 1 | 🟦 |
+| h₂ | ⬜ | ⬜ | ⬜ | 🟥 | ⬜ | ⬜ | 🟦 | 🟦 | 1 | 🟥 |
+| h₃ | ⬜ | ⬜ | 🟦 | 🟦 | ⬜ | ⬜ | ⬜ | 🟥 | 1 | 🟦 |
 
 The output neuron fires when `h₀ + h₁ − h₂ + h₃ ≥ 1`. Here `a₀` and `b₀` are the low bits.
 
@@ -153,7 +174,7 @@ The pattern holds for `n ≤ 5` (kernel-checked up to the gap at `n = 5` noted a
 `n = 6` by SAT. For `n = 7`, widths 1–5 are unsatisfiable; width 6 did not resolve in over an hour
 with CaDiCaL or Kissat. A uniform proof is not known. For general real-weight depth-2 threshold
 circuits, exact gate-count lower bounds for parity are a known hard problem (Hajnal, Maass, Pudlák,
-Szegedy and Turán 1987; Impagliazzo, Paturi and Saks 1997); The ternary-weight case studied here is a restricted special
+Szegedy and Turán 1987; Impagliazzo, Paturi and Saks 1997); the ternary-weight case studied here is a restricted special
 case.
 
 </details>
@@ -191,9 +212,14 @@ after the fix.
 - **SAT-based exact synthesis** of minimal Boolean circuits (Kojevnikov, Kulikov and
   Yaroslavtsev; Knuth; Haaswijk, Soeken and others).
 
-**What is new here**, as far as we know: minimal widths proved in the Lean kernel; the
-ternary-weight results for comparison and addition, and the lower bound for 5-bit parity; and a
-direct comparison of gradient training with proved minima in the same network class.
+- **[zane31415/Atlas](https://github.com/zane31415/Atlas)**: exact minimal integer-weight threshold
+  circuits for every 4-input Boolean function, found and checked by computer. It covers functions of
+  the size of our 4-input cases.
+
+**What is new here**, as far as we know: these minimal widths proved in the Lean kernel; the
+results for comparison and addition on 6 inputs and comparison on 8 inputs; the lower bound for
+5-bit parity; and a direct comparison of gradient training with proved minima in the same network
+class.
 
 ## Reproduce
 
@@ -216,7 +242,8 @@ headline theorem uses, run `lake build Net.AxiomsCheck`.
 | path | contents |
 |:--|:--|
 | `Net/Core.lean` | the network class and `Computes` |
-| `Net/Encode.lean` | tasks (`parity`, `majority`, `gt2`, `sumHighBit`) and the CNF encoding |
+| `Net/Tasks.lean` | the tasks: `parity`, `majority`, `gt2`, `sumHighBit` |
+| `Net/Encode.lean` | the CNF encoding |
 | `Net/Sound.lean`, `Net/*Sound.lean`, `Net/Idx.lean`, `Net/Lookup.lean`, `Net/GenCount.lean`, `Net/CountBridge.lean` | soundness of the encoding |
 | `Net/Rup.lean`, `Net/CertsLoader.lean`, `Net/Certs/` | RUP checker, block-chain scanner and kernel-checked certificates |
 | `experiments/emit_{data_module,orig_pipeline,check_pipeline}.py` | generators of the block-wise certificate pipeline |
