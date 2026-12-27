@@ -115,6 +115,8 @@ jobs:
             timeout --signal=TERM --kill-after=60s 20m /usr/bin/time -v lake build Net.Compare
             timeout --signal=TERM --kill-after=60s 20m /usr/bin/time -v lake build Challenge
             timeout --signal=TERM --kill-after=60s 20m /usr/bin/time -v lake build Solution
+            echo "Printing axiom dependencies of the headline theorems"
+            /usr/bin/time -v lake build Net.AxiomsCheck
           } 2>&1 | tee kernel-check.log
           echo "Full comparator minimality theorem build finished: $(date -u --iso-8601=seconds)"
           free -h

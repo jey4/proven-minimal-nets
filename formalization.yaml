@@ -11,7 +11,7 @@ project:
     positive input size, comparison on 2-, 3- and 4-bit operands, and
     addition-carry tasks on 2- and 3-bit operands. The 4-bit-operand
     comparison lower bound is the largest kernel-checked LRAT certificate
-    here (53 868 rows). For 5-bit parity, the formalization proves a width-5
+    here (27 368 rows). For 5-bit parity, the formalization proves a width-5
     construction and excludes widths at most 3; it does not claim the
     unresolved width-4 exclusion.
   authors:
@@ -138,7 +138,7 @@ alignment:
       lean: "Net.gt2_8_min_width"
       module: "Challenge"
       status: "proved"
-      note: "Exact minimum width 4 for 4-bit operands (8 input bits); lower bound replayed from a 53 868-row width-3 LRAT refutation split into 512 kernel-checked fragment modules."
+      note: "Exact minimum width 4 for 4-bit operands (8 input bits); lower bound replayed from a 27 368-row width-3 LRAT refutation split into 489 kernel-checked fragment modules."
 
 acknowledgements: >-
   Lean 4, Mathlib, CaDiCaL, and PyTorch. The README credits Claude for the

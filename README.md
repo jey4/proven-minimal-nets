@@ -28,6 +28,11 @@ It then answers the second by training thousands of networks of the same class.
 > proved-minimal width. On **parity** it needs **3×, 8× and 10×** the minimum for 3, 4 and 5 bits,
 > and the gap grows with the input size.
 
+> [!NOTE]
+> **Largest proved minimum: comparing two 4-bit numbers takes exactly 4 hidden neurons.**
+> The lower bound is a SAT refutation replayed in the Lean kernel, and an explicit width-4 network
+> matches it ([see the network](#the-4-neuron-comparator)).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/success_vs_width_dark.png">
@@ -50,7 +55,7 @@ correct on all `2ⁿ` inputs.
 | majority | any `n ≥ 1` | **1** | 1 | 1.0 |
 | `a > b`, 2-bit operands | 4 | **2** | 2 | 1.0 |
 | `a > b`, 3-bit operands | 6 | **3** | 4 | 1.33 |
-| `a > b`, 4-bit operands | 8 | **4** | — | — †† |
+| **`a > b`, 4-bit operands** | **8** | **4** | — †† | — |
 | high bit of `a + b`, 2-bit operands | 4 | **2** | 2 | 1.0 |
 | high bit of `a + b`, 3-bit operands | 6 | **3** | 3 | 1.0 |
 
@@ -60,8 +65,7 @@ end with an exactly correct network. Majority was trained for `n = 3, 5, 7`.
 ‡ A width-5 network is proved correct and widths ≤ 3 are ruled out. Width 4 is ruled out by SAT,
 but its 162k-step certificate has not been kernel-checked (it did not fit in 8 GB of memory).<br>
 † Uses `w_min = 5` from SAT search.<br>
-†† The 8-input comparator has not been trained yet; the proved minimum is the headline result of
-the newest bound (see below).
+†† Training has not been run for the 8-input comparator.
 
 <p align="center">
   <picture>
@@ -87,15 +91,25 @@ The statements are collected in [`Challenge.lean`](Challenge.lean) and proved in
 `propext`, `Classical.choice` and `Quot.sound`. The parity and majority witness networks are
 proved correct for **all** `n`, not case by case.
 
-The 4-bit comparator bound is the largest kernel-checked certificate here: the
-width-3 UNSAT refutation has 53 868 LRAT rows, split into 512 independently
-compiled `Part` modules plus 11 block-wise `Orig` groups (the subsequence side),
-assembled into `cgt2_8_3.unsat : UnsatFor (fun n x => gt2 (n / 2) x) (8, 3)`; a
-zero-padding argument extends it to every width ≤ 3, and an explicitly verified
-width-4 network witnesses the upper bound. The pipeline generators are
-`experiments/emit_{data_module,orig_pipeline,check_pipeline}.py`; the witness
-weights are independently checked by `experiments/verify_gt4_witness.py` and
-`experiments/WitnessProbe.lean`.
+## The 4-neuron comparator
+
+Is `a > b` for two 4-bit numbers? Four hidden threshold neurons answer it on all 256 inputs, and
+three cannot. In the table `+` is weight +1, `−` is weight −1, `·` is weight 0, and a neuron fires
+when its weighted sum reaches the threshold θ.
+
+| neuron | a₀ | a₁ | a₂ | a₃ | b₀ | b₁ | b₂ | b₃ | θ | output weight |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| h₀ | − | + | − | + | + | − | + | − | 2 | + |
+| h₁ | + | + | + | − | − | − | − | + | 1 | + |
+| h₂ | · | · | · | − | · | · | + | + | 1 | − |
+| h₃ | · | · | + | + | · | · | · | − | 1 | + |
+
+The output neuron fires when `h₀ + h₁ − h₂ + h₃ ≥ 1`. Here `a₀` and `b₀` are the low bits.
+
+**The lower bound.** The width-3 formula is unsatisfiable. Its trimmed LRAT certificate has 27 368
+rows and is checked by the kernel in pieces: 489 independently compiled `Part` modules and 11
+block-wise `Orig` groups, assembled into `cgt2_8_3.unsat`. Zero-padding then excludes every width
+≤ 3. The generators are `experiments/emit_{data_module,orig_pipeline,check_pipeline}.py`.
 
 ## How it works
 
@@ -154,7 +168,8 @@ variables could then get the same number, silently changing the formula. It was 
 plugging the known-correct `parityNet` into the generated CNF: it satisfied the formula for
 `n ≤ 6` but not for `n = 7`, although `parityNet_computes` is a theorem. The base is now 256 and
 the Lean bounds were raised to `n, w ≤ 8`. All certificates were regenerated and re-checked. The
-reported results (`n ≤ 6`) were never affected.
+results reported at the time (`n ≤ 6`) were never affected, and the 8-input result was computed
+after the fix.
 
 </details>
 
@@ -189,10 +204,10 @@ lake build export && ./.lake/build/bin/export && python3 gen_certs.py   # regene
 cd train && bash run_grid.sh && python3 plot_success_vs_width.py        # training experiment
 ```
 
-Peak memory for the largest checked certificate is about 2 GB. `Net/Certs/C54.lean` (5-bit
-parity, width 4) is included but not built. The 4-bit comparator pipeline (53 868 rows)
-compiles every module in well under 4 GB because the assembly declares separator
-levels as constants instead of inlining the database.
+The heaviest single module is the 5-bit parity certificate `Net/Certs/C53.lean`, which needs about
+7.5 GB of memory; the 4-bit comparator pipeline peaks at about 3.3 GB per step.
+`Net/Certs/C54.lean` (5-bit parity, width 4) is included but not built. To see which axioms each
+headline theorem uses, run `lake build Net.AxiomsCheck`.
 
 <details>
 <summary><b>Repository layout</b></summary>

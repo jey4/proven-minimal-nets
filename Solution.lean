@@ -46,7 +46,7 @@ theorem sumhigh_6_min_width : (∃ net : Network 6 3, net.Computes (fun x => sum
   sumhigh_6_min_width_proof
 
 /-- `a > b` on 4-bit operands (8 inputs): minimum width 4. The lower bound is
-kernel-checked from the 53 868-row width-3 LRAT refutation (padding extends it
+kernel-checked from the 27 368-row width-3 LRAT refutation (padding extends it
 to every width ≤ 3); the width-4 witness is verified by `decide` and,
 independently, in Python. -/
 theorem gt2_8_min_width : (∃ net : Network 8 4, net.Computes (fun x => gt2 4 x)) ∧
